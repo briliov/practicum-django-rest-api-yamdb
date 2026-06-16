@@ -1,0 +1,49 @@
+import re
+
+from django.contrib.auth import get_user_model
+from rest_framework import serializers
+
+User = get_user_model()
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """Сериализатор для модели User."""
+
+    class Meta:
+        model = User
+        fields = (
+            'username', 'email', 'first_name', 'last_name',
+            'bio', 'role'
+        )
+
+
+class UserMeSerializer(UserSerializer):
+    """Сериализатор для эндпоинта /users/me/."""
+
+    role = serializers.CharField(read_only=True)
+
+
+class SignUpSerializer(serializers.Serializer):
+    """Сериализатор для регистрации."""
+
+    email = serializers.EmailField(max_length=254)
+    username = serializers.CharField(max_length=150)
+
+    def validate_username(self, value):
+        """Проверяет username."""
+        if value == 'me':
+            raise serializers.ValidationError(
+                'Использовать имя "me" запрещено.'
+            )
+        if not re.match(r'^[\w.@+-]+\Z', value):
+            raise serializers.ValidationError(
+                'Username содержит недопустимые символы.'
+            )
+        return value
+
+
+class TokenSerializer(serializers.Serializer):
+    """Сериализатор для получения токена."""
+
+    username = serializers.CharField(max_length=150)
+    confirmation_code = serializers.CharField()
