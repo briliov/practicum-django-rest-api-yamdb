@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
+from django.shortcuts import get_object_or_404
 from rest_framework import filters, permissions, status, viewsets
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
@@ -26,21 +27,20 @@ def signup(request):
     username = serializer.validated_data['username']
     email = serializer.validated_data['email']
 
+    errors = {}
+
     if User.objects.filter(email=email).exclude(
         username=username
     ).exists():
-        return Response(
-            {'email': 'Пользователь с таким email уже существует.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        errors['email'] = ['Пользователь с таким email уже существует.']
 
     if User.objects.filter(username=username).exclude(
         email=email
     ).exists():
-        return Response(
-            {'username': 'Пользователь с таким username уже существует.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        errors['username'] = ['Пользователь с таким username уже существует.']
+
+    if errors:
+        return Response(errors, status=status.HTTP_400_BAD_REQUEST)
 
     user, created = User.objects.get_or_create(
         username=username,
@@ -69,13 +69,7 @@ def token(request):
     username = serializer.validated_data['username']
     confirmation_code = serializer.validated_data['confirmation_code']
 
-    try:
-        user = User.objects.get(username=username)
-    except User.DoesNotExist:
-        return Response(
-            {'detail': 'Пользователь не найден'},
-            status=status.HTTP_404_NOT_FOUND
-        )
+    user = get_object_or_404(User, username=username)
 
     if not default_token_generator.check_token(user, confirmation_code):
         return Response(

@@ -16,6 +16,28 @@ class UserSerializer(serializers.ModelSerializer):
             'bio', 'role'
         )
 
+    def validate_username(self, value):
+        """Проверяет username."""
+        if value == 'me':
+            raise serializers.ValidationError(
+                'Использовать имя "me" запрещено.'
+            )
+        if self.instance and self.instance.username != value:
+            if User.objects.filter(username=value).exists():
+                raise serializers.ValidationError(
+                    'Пользователь с таким username уже существует.'
+                )
+        return value
+
+    def validate_email(self, value):
+        """Проверяет email."""
+        if self.instance and self.instance.email != value:
+            if User.objects.filter(email=value).exists():
+                raise serializers.ValidationError(
+                    'Пользователь с таким email уже существует.'
+                )
+        return value
+
 
 class UserMeSerializer(UserSerializer):
     """Сериализатор для эндпоинта /users/me/."""
