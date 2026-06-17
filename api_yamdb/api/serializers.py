@@ -3,6 +3,8 @@ import re
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
+from titles.models import Category, Genre, Title
+
 User = get_user_model()
 
 
@@ -47,3 +49,27 @@ class TokenSerializer(serializers.Serializer):
 
     username = serializers.CharField(max_length=150)
     confirmation_code = serializers.CharField()
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    """Сериализатор для модели Category."""
+
+    class Meta:
+        model = Category
+        fields = '__all__'
+
+
+class GenreSerializer(serializers.ModelSerializer):
+    """Сериализатор для модели Genres."""
+
+    class Meta:
+        model = Genre
+        fields = '__all__'
+
+
+class TitleSerializer(serializers.ModelSerializer):
+    """Сериализатор для модели Title."""
+
+    class Meta:
+        model = Title
+        fields = '__all__'
