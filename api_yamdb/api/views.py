@@ -2,12 +2,13 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.shortcuts import get_object_or_404
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, permissions, status, viewsets, mixins
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 
-from api.permissions import IsAdmin
+from api.permissions import IsAdmin, IsAdminOrReadOnly
 from api.serializers import (
     SignUpSerializer,
     TokenSerializer,
@@ -16,6 +17,7 @@ from api.serializers import (
 )
 from titles.models import Category, Genre, Title
 from .serializers import CategorySerializer, GenreSerializer, TitleSerializer
+from .filters import TitleFilter
 
 User = get_user_model()
 
@@ -121,7 +123,6 @@ class UserViewSet(viewsets.ModelViewSet):
 
 class CategoryViewSet(mixins.CreateModelMixin,
                       mixins.ListModelMixin,
-                      mixins.RetrieveModelMixin,
                       mixins.DestroyModelMixin,
                       viewsets.GenericViewSet):
     """
@@ -144,11 +145,26 @@ class GenreViewSet(mixins.CreateModelMixin,
     """
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
+    permission_classes = (IsAdminOrReadOnly,)
+    filter_backends = (filters.SearchFilter,)
+    search_fields = ('name', )
+    lookup_field = 'slug'
 
 
-class TitleViewSet(viewsets.ModelViewSet):
+class TitleViewSet(mixins.CreateModelMixin,
+                   mixins.ListModelMixin,
+                   mixins.RetrieveModelMixin,
+                   mixins.UpdateModelMixin,
+                   mixins.DestroyModelMixin,
+                   viewsets.GenericViewSet):
     """
     ViewSet, который позволяет исспользовать весь CRUD
     """
-    serializer_class = TitleSerializer
     queryset = Title.objects.all()
+    serializer_class = TitleSerializer
+    permission_classes = (IsAdminOrReadOnly,)
+    filter_backends = (DjangoFilterBackend, filters.SearchFilter,)
+    filterset_class = TitleFilter
+    search_fields = ('category', 'genre', 'name', 'year')
+
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
