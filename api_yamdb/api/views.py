@@ -133,7 +133,6 @@ class CategoryViewSet(mixins.CreateModelMixin,
 
 class GenreViewSet(mixins.CreateModelMixin,
                    mixins.ListModelMixin,
-                   mixins.RetrieveModelMixin,
                    mixins.DestroyModelMixin,
                    viewsets.GenericViewSet):
     """
