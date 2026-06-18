@@ -181,7 +181,7 @@ Content-Type: application/json
 
 #### POST `/categories/` – add a category (admin only)
 
-````http
+```http
 POST /api/v1/categories/
 Authorization: Bearer <admin_token>
 
@@ -191,8 +191,146 @@ Authorization: Bearer <admin_token>
 }
 ```
 
-#### DELETE `/categories/{slug}/` – admin only.
+#### DELETE `/categories/{slug}/` – admin only
 
-#### GET `/genres/` – list of genres.
+#### GET `/genres/` – list of genres
 
 #### POST `/genres/` – add a genre (admin only)
+
+### Reviews
+
+#### GET `/titles/{title_id}/reviews/` – list of reviews for a work (no authentication required)
+
+#### POST `/titles/{title_id}/reviews/` – add a review (authentication required)
+
+```http
+POST /api/v1/titles/1/reviews/
+Authorization: Bearer <token>
+
+{
+  "text": "Great movie!",
+  "score": 10
+}
+```
+
+**Error when trying to review the same work twice:**
+
+```json
+{
+  "non_field_errors": ["You have already reviewed this work."]
+}
+```
+
+### PUT / PATCH / DELETE `/titles/{title_id}/reviews/{id}/` – only the author, moderator, or admin can modify or delete
+
+### Comments
+
+#### GET `/titles/{title_id}/reviews/{review_id}/comments/` – list of comments
+
+#### POST `/titles/{title_id}/reviews/{review_id}/comments/` – add a comment (authentication required)
+
+```http
+POST /api/v1/titles/1/reviews/5/comments/
+Authorization: Bearer <token>
+
+{
+  "text": "I agree with this review!"
+}
+```
+
+#### GET `/users/` – list of all users
+
+#### POST `/users/` – create a new user (admin only)
+
+```http
+POST /api/v1/users/
+Authorization: Bearer <admin_token>
+
+{
+  "username": "new_user",
+  "email": "new@example.com",
+  "role": "moderator"
+}
+```
+
+#### GET / PATCH / DELETE `/users/{username}/` – admin only
+
+#### GET `/users/me/` – retrieve current user profile (authentication required)
+
+#### PATCH `/users/me/` – update current user profile
+
+```http
+PATCH /api/v1/users/me/
+Authorization: Bearer <token>
+
+{
+  "first_name": "John",
+  "last_name": "Doe",
+  "bio": "I love movies"
+}
+```
+
+### Database schema
+
+**The project uses the following models:**
+
+- `User` – custom user model with roles (user, moderator, admin).
+- `Category` – work categories (Books, Films, Music, etc.).
+- `Genre` – work genres (Fantasy, Rock, Art-house, etc.).
+- `Title` – works with `name`, `year`, `category`, `genres`.
+- `Review` – reviews with `text`, `score` (1-10), `author`, `title`.
+- `Comment` – comments on reviews.
+
+**Cascade deletion rules:**
+
+- Deleting a `User` → deletes all their `Reviews` and `Comments`.
+- Deleting a `Title` → deletes all `Reviews` and their `Comments`.
+- Deleting a `Review` → deletes all its `Comments`.
+- Deleting a `Category` → does not delete related `Titles` (only nullifies).
+- Deleting a `Genre` → does not delete related `Titles` (only removes the relationship)
+
+### Import CSV data
+
+The project includes a custom management command to import test data from CSV files located in `static/data/`.
+
+**Run the command:**
+
+```bash
+python manage.py import_csv
+```
+
+- **The command imports data from:**
+
+- users.csv
+- category.csv
+- genre.csv
+- titles.csv
+- review.csv
+- comments.csv
+
+It handles duplicates and missing fields gracefully, logging any errors encountered.
+
+## Running tests
+
+```bash
+python manage.py test tests/
+```
+
+All endpoints, models, and permissions are covered by tests provided by Yandex.Practicum.
+
+## Postman collection
+
+A Postman collection with all API requests is available in the `/postman_collection/` directory. Import it into Postman to test the API endpoints.
+
+## Team
+
+Team Lead / Developer 1 – Authentication, users, permissions, JWT, email confirmation.
+Developer 2 – Models and API for titles, categories, genres, CSV import.
+Developer 3 – Reviews, comments, rating system.
+
+## Contacts
+
+GitHub: `egorbriliov` \
+Email: `egor.briiliov@icloud.com`
+
+@your-username – @YandexPracticum student, «API for YaMDb» course.
