@@ -86,12 +86,30 @@ class GenreSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Genre
-        fields = '__all__'
+        fields = ('name', 'slug')
 
 
 class TitleSerializer(serializers.ModelSerializer):
     """Сериализатор для модели Title."""
+    rating = serializers.IntegerField(read_only=True, required=False)
+    category = serializers.SlugRelatedField(
+        slug_field='slug',
+        queryset=Category.objects.all()
+    )
+    genre = serializers.SlugRelatedField(
+        slug_field='slug',
+        queryset=Genre.objects.all(),
+        many=True
+    )
 
     class Meta:
         model = Title
-        fields = '__all__'
+        fields = ('id', 'name', 'category', 'year', 'genre', 'description',
+                  'rating')
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['category'] = (CategorySerializer(instance.category).data
+                            if instance.category else None)
+        data['genre'] = GenreSerializer(instance.genre.all(), many=True).data
+        return data
