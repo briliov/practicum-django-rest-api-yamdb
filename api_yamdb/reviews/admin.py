@@ -1,0 +1,45 @@
+from django.contrib import admin
+from .models import Review, Comment
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    """Админка для модели Review."""
+    list_display = (
+        'id',
+        'text_preview',
+        'author',
+        'score',
+        'pub_date',
+        'title'
+    )
+    list_filter = ('author', 'title', 'pub_date')
+    search_fields = ('text', 'author__username', 'title__name')
+    readonly_fields = ('pub_date',)
+    ordering = ('-pub_date',)
+
+    def text_preview(self, obj):
+        """Возвращает первые 50 символов текста отзыва."""
+        return obj.text[:50] if obj.text else ''
+    text_preview.short_description = 'Текст отзыва'
+
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    """Админка для модели Comment."""
+    list_display = (
+        'id',
+        'text_preview',
+        'author',
+        'pub_date',
+        'review'
+    )
+    list_filter = ('author', 'review', 'pub_date')
+    search_fields = ('text', 'author__username', 'review__text')
+    readonly_fields = ('pub_date',)
+    ordering = ('pub_date',)
+
+    def text_preview(self, obj):
+        """Возвращает первые 50 символов текста комментария."""
+        return obj.text[:50] if obj.text else ''
+    text_preview.short_description = 'Текст комментария'
