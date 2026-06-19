@@ -91,7 +91,7 @@ Base URL: `http://127.0.0.1:8000/api/v1/`
 
 ### Registration and authentication
 
-#### POST `/auth/signup/` – register a new user (email confirmation will be sent)
+**POST `/auth/signup/` – register a new user (email confirmation will be sent)**
 
 ```json
 {
@@ -109,7 +109,7 @@ Base URL: `http://127.0.0.1:8000/api/v1/`
 }
 ```
 
-#### POST `/auth/token/` – obtain a JWT token
+**POST `/auth/token/` – obtain a JWT token**
 
 ```json
 {
@@ -128,7 +128,7 @@ Base URL: `http://127.0.0.1:8000/api/v1/`
 
 ### Titles (Works)
 
-#### GET `/titles/` – retrieve a list of all works (pagination, filtering by category, genre, year). Accessible without authentication
+**GET `/titles/` – retrieve a list of all works (pagination, filtering by category, genre, year). Accessible without authentication**
 
 ```json
 {
@@ -157,7 +157,7 @@ Base URL: `http://127.0.0.1:8000/api/v1/`
 }
 ```
 
-#### POST `/titles/` – create a new work (admin only)
+**POST `/titles/` – create a new work (admin only)**
 
 ```http
 POST /api/v1/titles/
@@ -173,13 +173,13 @@ Content-Type: application/json
 }
 ```
 
-#### PATCH / DELETE `/titles/{id}/` – admin only
+**PATCH / DELETE `/titles/{id}/` – admin only**
 
-### Categories and Genres
+### Categories and Genres**
 
-#### GET `/categories/` – list of categories (no authentication required)
+**GET `/categories/` – list of categories (no authentication required)**
 
-#### POST `/categories/` – add a category (admin only)
+**POST `/categories/` – add a category (admin only)**
 
 ```http
 POST /api/v1/categories/
@@ -191,17 +191,17 @@ Authorization: Bearer <admin_token>
 }
 ```
 
-#### DELETE `/categories/{slug}/` – admin only
+**DELETE `/categories/{slug}/` – admin only**
 
-#### GET `/genres/` – list of genres
+**GET `/genres/` – list of genres**
 
-#### POST `/genres/` – add a genre (admin only)
+**POST `/genres/` – add a genre (admin only)**
 
 ### Reviews
 
-#### GET `/titles/{title_id}/reviews/` – list of reviews for a work (no authentication required)
+**GET `/titles/{title_id}/reviews/` – list of reviews for a work (no authentication required)**
 
-#### POST `/titles/{title_id}/reviews/` – add a review (authentication required)
+**POST `/titles/{title_id}/reviews/` – add a review (authentication required)**
 
 ```http
 POST /api/v1/titles/1/reviews/
@@ -221,13 +221,13 @@ Authorization: Bearer <token>
 }
 ```
 
-### PUT / PATCH / DELETE `/titles/{title_id}/reviews/{id}/` – only the author, moderator, or admin can modify or delete
+**PUT / PATCH / DELETE `/titles/{title_id}/reviews/{id}/` – only the author, moderator, or admin can modify or delete**
 
 ### Comments
 
-#### GET `/titles/{title_id}/reviews/{review_id}/comments/` – list of comments
+**GET `/titles/{title_id}/reviews/{review_id}/comments/` – list of comments**
 
-#### POST `/titles/{title_id}/reviews/{review_id}/comments/` – add a comment (authentication required)
+**POST `/titles/{title_id}/reviews/{review_id}/comments/` – add a comment (authentication required)**
 
 ```http
 POST /api/v1/titles/1/reviews/5/comments/
@@ -240,9 +240,9 @@ Authorization: Bearer <token>
 
 ### Users
 
-#### GET `/users/` – list of all users
+**GET `/users/` – list of all users**
 
-#### POST `/users/` – create a new user (admin only)
+**POST `/users/` – create a new user (admin only)**
 
 ```http
 POST /api/v1/users/
@@ -258,11 +258,11 @@ Authorization: Bearer <admin_token>
 }
 ```
 
-#### GET / PATCH / DELETE `/users/{username}/` – admin only
+**GET / PATCH / DELETE `/users/{username}/` – admin only**
 
-#### GET `/users/me/` – retrieve current user profile (authentication required)
+**GET `/users/me/` – retrieve current user profile (authentication required)**
 
-#### PATCH `/users/me/` – update current user profile
+**PATCH `/users/me/` – update current user profile**
 
 ```http
 PATCH /api/v1/users/me/
