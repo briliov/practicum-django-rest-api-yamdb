@@ -12,15 +12,15 @@
 
 ## Description
 
-**api_yamdb** is a REST API service for collecting user reviews on various works (films, books, music). The project follows the **«documentation-first»** principle: the **ReDoc** specification (available at `/redoc/`) serves as the technical requirement that the code strictly implements.
+**api_yamdb** is a REST API service for collecting user reviews on various titles (films, books, music). The project follows the **«documentation-first»** principle: the **ReDoc** specification (available at `/redoc/`) serves as the technical requirement that the code strictly implements.
 
 **The API allows you to:**
 
-- publish, edit, and delete reviews on works;
+- publish, edit, and delete reviews on titles;
 - add, edit, and delete comments on reviews;
-- rate works from 1 to 10;
+- rate titles from 1 to 10;
 - manage categories and genres (admin only);
-- browse works with filtering by category, genre, and year.
+- browse titles with filtering by category, genre, and year.
 
 **Key features:**
 
@@ -29,8 +29,8 @@
 - role‑based permissions: `user`, `moderator`, `admin`;
 - only the author, moderator, or admin can modify or delete content (`IsAuthorOrModeratorOrAdmin`);
 - unauthenticated users have read‑only access to all endpoints except auth and user management;
-- the `Review` model includes validation against duplicate reviews per work — the API returns a clear error message;
-- cascade deletion: removing a user, work, or review deletes all related comments/reviews.
+- the `Review` model includes validation against duplicate reviews per title — the API returns a clear error message;
+- cascade deletion: removing a user, title, or review deletes all related comments/reviews.
 
 The benefit of the project is a ready‑to‑use backend for a review platform, fully tested and compliant with the public documentation.
 
@@ -43,7 +43,7 @@ The benefit of the project is a ready‑to‑use backend for a review platform, 
     cd api_yamdb
     ```
 
-2. Create and activate a virtual environment
+2. **Create and activate a virtual environment**
 
     ```bash
     python -m venv venv
@@ -52,38 +52,38 @@ The benefit of the project is a ready‑to‑use backend for a review platform, 
     venv\Scripts\activate      # Windows
     ```
 
-3. Install dependencies
+3. **Install dependencies**
 
     ```bash
     pip install -r requirements.txt
     ```
 
-4. Run migrations
+4. **Run migrations**
 
     ```bash
     python manage.py migrate
     ```
 
-5. Import test data from CSV (optional)
+5. **Import test data from CSV (optional)**
 
     ```bash
     python manage.py import_csv
     ```
 
-6. Create a superuser (admin)
+6. **Create a superuser (admin)**
 
     ```bash
     python manage.py createsuperuser
     ```
 
-7. Run the server
+7. **Run the server**
 
     ```bash
     python manage.py runserver
     ```
 
-After startup, the ReDoc documentation is available at:\
-👉 `http://127.0.0.1:8000/redoc/`
+**After startup, the ReDoc documentation is available at:**\
+ `http://127.0.0.1:8000/redoc/`
 
 ## API request examples
 
@@ -122,7 +122,7 @@ Base URL: `http://127.0.0.1:8000/api/v1/`
 
 ```json
 {
-  "access": "your-jwt-token"
+  "token": "your-jwt-token"
 }
 ```
 
@@ -173,7 +173,7 @@ Content-Type: application/json
 }
 ```
 
-#### PUT / PATCH / DELETE `/titles/{id}/` – admin only
+#### PATCH / DELETE `/titles/{id}/` – admin only
 
 ### Categories and Genres
 
@@ -238,6 +238,8 @@ Authorization: Bearer <token>
 }
 ```
 
+### Users
+
 #### GET `/users/` – list of all users
 
 #### POST `/users/` – create a new user (admin only)
@@ -249,6 +251,9 @@ Authorization: Bearer <admin_token>
 {
   "username": "new_user",
   "email": "new@example.com",
+  "first_name": "string",
+  "last_name": "sring",
+  "bio": "string",
   "role": "moderator"
 }
 ```
@@ -275,9 +280,9 @@ Authorization: Bearer <token>
 **The project uses the following models:**
 
 - `User` – custom user model with roles (user, moderator, admin).
-- `Category` – work categories (Books, Films, Music, etc.).
-- `Genre` – work genres (Fantasy, Rock, Art-house, etc.).
-- `Title` – works with `name`, `year`, `category`, `genres`.
+- `Category` – title categories (Books, Films, Music, etc.).
+- `Genre` – titles genres (Fantasy, Rock, Art-house, etc.).
+- `Title` – tile with `name`, `year`, `category`, `genres`.
 - `Review` – reviews with `text`, `score` (1-10), `author`, `title`.
 - `Comment` – comments on reviews.
 
@@ -299,7 +304,7 @@ The project includes a custom management command to import test data from CSV fi
 python manage.py import_csv
 ```
 
-- **The command imports data from:**
+**The command imports data from:**
 
 - users.csv
 - category.csv
@@ -322,15 +327,11 @@ All endpoints, models, and permissions are covered by tests provided by Yandex.P
 
 A Postman collection with all API requests is available in the `/postman_collection/` directory. Import it into Postman to test the API endpoints.
 
-## Team
+## Team & Contacts
 
-Team Lead / Developer 1 – Authentication, users, permissions, JWT, email confirmation.
-Developer 2 – Models and API for titles, categories, genres, CSV import.
-Developer 3 – Reviews, comments, rating system.
+[Team Lead / Developer # 1: Egor Shashkun](https://github.com/nexordon) – Models and API for titles, categories, genres, CSV import. \
+[Developer #2: Ivan Zhilyaev](https://github.com/Ivan-Zhilyaev) – Authentication, users, permissions, JWT, email confirmation.
+[Developer #3: Idrisov Aidar](https://github.com/djidrisovas) – Reviews, comments, rating system.
 
-## Contacts
-
-GitHub: `egorbriliov` \
-Email: `egor.briiliov@icloud.com`
-
-@your-username – @YandexPracticum student, «API for YaMDb» course.
+---
+@YandexPracticum student's, «API for YaMDb» course.
