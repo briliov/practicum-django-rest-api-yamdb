@@ -330,7 +330,7 @@ A Postman collection with all API requests is available in the `/postman_collect
 ## Team & Contacts
 
 [Team Lead / Developer # 1: Egor Shashkun](https://github.com/nexordon) – Models and API for titles, categories, genres, CSV import. \
-[Developer #2: Ivan Zhilyaev](https://github.com/Ivan-Zhilyaev) – Authentication, users, permissions, JWT, email confirmation.
+[Developer #2: Ivan Zhilyaev](https://github.com/Ivan-Zhilyaev) – Authentication, users, permissions, JWT, email confirmation. \
 [Developer #3: Idrisov Aidar](https://github.com/djidrisovas) – Reviews, comments, rating system.
 
 ---
