@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from titles.models import Category, Genre, Title
+from reviews.models import Review, Comment
 
 User = get_user_model()
 
@@ -112,4 +113,61 @@ class TitleSerializer(serializers.ModelSerializer):
         data['category'] = (CategorySerializer(instance.category).data
                             if instance.category else None)
         data['genre'] = GenreSerializer(instance.genre.all(), many=True).data
+
+        reviews = instance.reviews.all()
+        if reviews:
+            avg_score = sum(review.score for review in reviews) / len(reviews)
+            data['rating'] = round(avg_score)  # округляем до целого
+        else:
+            data['rating'] = None
+
         return data
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    author = serializers.SlugRelatedField(
+        slug_field='username',
+        read_only=True
+    )
+    title = serializers.SlugRelatedField(
+        slug_field='id',
+        read_only=True
+    )
+
+    class Meta:
+        model = Review
+        fields = ('id', 'text', 'author', 'score', 'pub_date', 'title')
+        read_only_fields = ('title',)
+
+    def validate_score(self, value):
+        if value < 1 or value > 10:
+            raise serializers.ValidationError(
+                'Оценка должна быть от 1 до 10'
+            )
+        return value
+
+    def validate(self, data):
+        """Проверка: пользователь может оставить только один отзыв на произведение."""
+        request = self.context.get('request')
+        if request and request.method == 'POST':
+            title_id = self.context.get('view').kwargs.get('title_id')
+            if Review.objects.filter(
+                author=request.user,
+                title_id=title_id
+            ).exists():
+                raise serializers.ValidationError(
+                    'Вы уже оставили отзыв на это произведение'
+                )
+        return data
+
+
+class CommentSerializer(serializers.ModelSerializer):
+    author = serializers.SlugRelatedField(
+        slug_field='username',
+        read_only=True
+    )
+
+    class Meta:
+        model = Comment
+        fields = ('id', 'text', 'author', 'pub_date', 'review')
+        read_only_fields = ('review',)

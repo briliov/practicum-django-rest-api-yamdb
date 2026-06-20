@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from reviews.models import Review, Comment
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.shortcuts import get_object_or_404
@@ -7,6 +8,8 @@ from rest_framework import filters, permissions, status, viewsets, mixins
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
+from .serializers import ReviewSerializer, CommentSerializer
+from .permissions import IsAuthorOrModeratorOrAdmin
 
 from api.permissions import IsAdmin, IsAdminOrReadOnly
 from api.serializers import (
@@ -168,3 +171,39 @@ class TitleViewSet(mixins.CreateModelMixin,
     search_fields = ('category', 'genre', 'name', 'year')
 
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+
+
+class ReviewViewSet(viewsets.ModelViewSet):
+    """ViewSet для работы с отзывами."""
+    serializer_class = ReviewSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly,
+                         IsAuthorOrModeratorOrAdmin]
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+
+    def get_queryset(self):
+        title_id = self.kwargs.get('title_id')
+        title = get_object_or_404(Title, id=title_id)
+        return Review.objects.filter(title=title)
+
+    def perform_create(self, serializer):
+        title_id = self.kwargs.get('title_id')
+        title = get_object_or_404(Title, id=title_id)
+        serializer.save(author=self.request.user, title=title)
+
+
+class CommentViewSet(viewsets.ModelViewSet):
+    """ViewSet для работы с комментариями."""
+    serializer_class = CommentSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly,
+                         IsAuthorOrModeratorOrAdmin]
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+
+    def get_queryset(self):
+        review_id = self.kwargs.get('review_id')
+        review = get_object_or_404(Review, id=review_id)
+        return Comment.objects.filter(review=review)
+
+    def perform_create(self, serializer):
+        review_id = self.kwargs.get('review_id')
+        review = get_object_or_404(Review, id=review_id)
+        serializer.save(author=self.request.user, review=review)
