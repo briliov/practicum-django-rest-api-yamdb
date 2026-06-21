@@ -163,7 +163,9 @@ class TitleViewSet(mixins.CreateModelMixin,
     """
     ViewSet, который позволяет исспользовать весь CRUD
     """
-    queryset = Title.objects.all()
+    queryset = Title.objects.annotate(
+        rating=Avg('reviews__score', output_field=IntegerField())
+    ).order_by('id')
     serializer_class = TitleSerializer
     permission_classes = (IsAdminOrReadOnly,)
     filter_backends = (DjangoFilterBackend, filters.SearchFilter,)
