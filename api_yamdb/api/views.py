@@ -178,7 +178,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с отзывами."""
     serializer_class = ReviewSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly,
-                         IsAuthorOrModeratorOrAdmin]
+                          IsAuthorOrModeratorOrAdmin]
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
@@ -196,15 +196,18 @@ class CommentViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с комментариями."""
     serializer_class = CommentSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly,
-                         IsAuthorOrModeratorOrAdmin]
+                          IsAuthorOrModeratorOrAdmin]
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
-    def get_queryset(self):
+    def _get_review(self):
+        title_id = self.kwargs.get('title_id')
         review_id = self.kwargs.get('review_id')
-        review = get_object_or_404(Review, id=review_id)
-        return Comment.objects.filter(review=review)
+        return get_object_or_404(Review,
+                                 id=review_id,
+                                 title__id=title_id)
+
+    def get_queryset(self):
+        return Comment.objects.filter(review=self._get_review())
 
     def perform_create(self, serializer):
-        review_id = self.kwargs.get('review_id')
-        review = get_object_or_404(Review, id=review_id)
-        serializer.save(author=self.request.user, review=review)
+        serializer.save(author=self.request.user, review=self._get_review())
