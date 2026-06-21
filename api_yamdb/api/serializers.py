@@ -143,15 +143,10 @@ class ReviewSerializer(serializers.ModelSerializer):
         slug_field='username',
         read_only=True
     )
-    title = serializers.SlugRelatedField(
-        slug_field='id',
-        read_only=True
-    )
 
     class Meta:
         model = Review
-        fields = ('id', 'text', 'author', 'score', 'pub_date', 'title')
-        read_only_fields = ('title',)
+        fields = ('id', 'text', 'author', 'score', 'pub_date')
 
     def validate_score(self, value):
         if value < 1 or value > 10:
@@ -185,9 +180,3 @@ class CommentSerializer(serializers.ModelSerializer):
         model = Comment
         fields = ('id', 'text', 'author', 'pub_date')
         read_only_fields = ('review',)
-
-    def to_representation(self, instance):
-        """Гарантируем, что поле review отсутствует в ответе."""
-        data = super().to_representation(instance)
-        data.pop('review', None)
-        return data
