@@ -169,5 +169,11 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comment
-        fields = ('id', 'text', 'author', 'pub_date', 'review')
+        fields = ('id', 'text', 'author', 'pub_date')
         read_only_fields = ('review',)
+
+    def to_representation(self, instance):
+        """Гарантируем, что поле review отсутствует в ответе."""
+        data = super().to_representation(instance)
+        data.pop('review', None)
+        return data
