@@ -1,16 +1,14 @@
+"""Models for the reviews app."""
+
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
-from django.contrib.auth import get_user_model
 
-# модели коллег
 from titles.models import Title
 from users.models import User
 
-User = get_user_model()
-
 
 class Review(models.Model):
-    """Модель отзыва на произведение."""
+    """Model for the Review."""
     title = models.ForeignKey(
         Title,
         on_delete=models.CASCADE,
@@ -21,12 +19,12 @@ class Review(models.Model):
         on_delete=models.CASCADE,
         related_name='reviews'
     )
-    text = models.TextField('Текст отзыва')
+    text = models.TextField('Review Text')
     score = models.PositiveSmallIntegerField(
-        'Оценка',
+        'Score',
         validators=[MinValueValidator(1), MaxValueValidator(10)]
     )
-    pub_date = models.DateTimeField('Дата добавления', auto_now_add=True)
+    pub_date = models.DateTimeField('Publication Date', auto_now_add=True)
 
     class Meta:
         ordering = ('-pub_date',)
@@ -42,7 +40,7 @@ class Review(models.Model):
 
 
 class Comment(models.Model):
-    """Модель комментария к отзыву."""
+    """Model for the Comment."""
     review = models.ForeignKey(
         Review,
         on_delete=models.CASCADE,
@@ -53,8 +51,8 @@ class Comment(models.Model):
         on_delete=models.CASCADE,
         related_name='comments'
     )
-    text = models.TextField('Текст комментария')
-    pub_date = models.DateTimeField('Дата добавления', auto_now_add=True)
+    text = models.TextField('Comment Text')
+    pub_date = models.DateTimeField('Publication Date', auto_now_add=True)
 
     class Meta:
         ordering = ('pub_date',)

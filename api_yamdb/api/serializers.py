@@ -1,3 +1,5 @@
+"""Serializers for the API endpoints of the project."""
+
 import datetime
 import re
 
@@ -11,8 +13,7 @@ User = get_user_model()
 
 
 class UserSerializer(serializers.ModelSerializer):
-    """Сериализатор для модели User."""
-
+    """Serializer for the User model."""
     class Meta:
         model = User
         fields = (
@@ -21,62 +22,59 @@ class UserSerializer(serializers.ModelSerializer):
         )
 
     def validate_username(self, value):
-        """Проверяет username."""
+        """Validates the username."""
         if value == 'me':
             raise serializers.ValidationError(
-                'Использовать имя "me" запрещено.'
+                'Username "me" is not allowed.'
             )
         if self.instance and self.instance.username != value:
             if User.objects.filter(username=value).exists():
                 raise serializers.ValidationError(
-                    'Пользователь с таким username уже существует.'
+                    'User with this username already exists.'
                 )
         return value
 
     def validate_email(self, value):
-        """Проверяет email."""
+        """Validates the email."""
         if self.instance and self.instance.email != value:
             if User.objects.filter(email=value).exists():
                 raise serializers.ValidationError(
-                    'Пользователь с таким email уже существует.'
+                    'User with this email already exists.'
                 )
         return value
 
 
 class UserMeSerializer(UserSerializer):
-    """Сериализатор для эндпоинта /users/me/."""
-
+    """Serializer for the /users/me/ endpoint."""
     role = serializers.CharField(read_only=True)
 
 
 class SignUpSerializer(serializers.Serializer):
-    """Сериализатор для регистрации."""
-
+    """Serializer for registration."""
     email = serializers.EmailField(max_length=254)
     username = serializers.CharField(max_length=150)
 
     def validate_username(self, value):
-        """Проверяет username."""
+        """Validates the username."""
         if value == 'me':
             raise serializers.ValidationError(
-                'Использовать имя "me" запрещено.'
+                'Username "me" is not allowed.'
             )
         if not re.match(r'^[\w.@+-]+\Z', value):
             raise serializers.ValidationError(
-                'Username содержит недопустимые символы.'
+                'Username contains invalid characters.'
             )
         return value
 
 
 class TokenSerializer(serializers.Serializer):
-    """Сериализатор для получения токена."""
-
+    """Serializer for obtaining a token."""
     username = serializers.CharField(max_length=150)
     confirmation_code = serializers.CharField()
 
 
 class CategorySerializer(serializers.ModelSerializer):
-    """Сериализатор для модели Category."""
+    """Serializer for the Category model."""
 
     class Meta:
         model = Category
@@ -84,7 +82,7 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 class GenreSerializer(serializers.ModelSerializer):
-    """Сериализатор для модели Genres."""
+    """Serializer for the Genre model."""
 
     class Meta:
         model = Genre
@@ -92,7 +90,7 @@ class GenreSerializer(serializers.ModelSerializer):
 
 
 class TitleSerializer(serializers.ModelSerializer):
-    """Сериализатор для модели Title."""
+    """Serializer for the Title model."""
     category = serializers.SlugRelatedField(
         slug_field='slug',
         queryset=Category.objects.all(),
@@ -114,22 +112,21 @@ class TitleSerializer(serializers.ModelSerializer):
         return data
 
     def validate(self, attrs):
-        """Проверяет наличие жанров и категорий."""
+        """Validates the presence of genres and categories."""
         if self.partial:
             return attrs
         for field in ['name', 'year', 'category', 'genre']:
             if field not in attrs or not attrs[field]:
                 raise serializers.ValidationError(
-                    f'Поле "{field}" обязательно для заполнения.'
+                    f'Field "{field}" is required.'
                 )
         return attrs
 
     def validate_year(self, value):
-        """Проверяет год выпуска."""
+        """Validates the release year."""
         if value > datetime.datetime.now().year:
             raise serializers.ValidationError(
-                'Год выпуска не может быть больше текущего года.'
-            )
+                'The release year cannot be greater than the current year.')
         return value
 
     class Meta:
@@ -139,6 +136,7 @@ class TitleSerializer(serializers.ModelSerializer):
 
 
 class ReviewSerializer(serializers.ModelSerializer):
+    """Serializer for the Review model."""
     author = serializers.SlugRelatedField(
         slug_field='username',
         read_only=True
@@ -149,28 +147,31 @@ class ReviewSerializer(serializers.ModelSerializer):
         fields = ('id', 'text', 'author', 'score', 'pub_date')
 
     def validate_score(self, value):
+        """Validates the score to be between 1 and 10."""
         if value < 1 or value > 10:
             raise serializers.ValidationError(
-                'Оценка должна быть от 1 до 10'
+                'Score must be between 1 and 10'
             )
         return value
 
-    def validate(self, data):
-        """Проверка: пользователь может оставить только один отзыв на произведение."""
+    def validate(self, data):  # type: ignore
+        """Validates that a user can only leave one review per title."""
         request = self.context.get('request')
         if request and request.method == 'POST':
-            title_id = self.context.get('view').kwargs.get('title_id')
+            view = self.context.get('view')
+            title_id = getattr(view, 'kwargs', {}).get('title_id')
             if Review.objects.filter(
                 author=request.user,
                 title_id=title_id
             ).exists():
                 raise serializers.ValidationError(
-                    'Вы уже оставили отзыв на это произведение'
+                    'You have already left a review for this title'
                 )
         return data
 
 
 class CommentSerializer(serializers.ModelSerializer):
+    """Serializer for the Comment model."""
     author = serializers.SlugRelatedField(
         slug_field='username',
         read_only=True

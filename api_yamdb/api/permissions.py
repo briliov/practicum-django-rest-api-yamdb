@@ -1,21 +1,24 @@
+"""
+Permission classes for the API views, defining access control based on user
+roles and object ownership.
+"""
+
 from rest_framework import permissions
 
 
 class IsAdmin(permissions.BasePermission):
-    """Доступ только для администраторов."""
-
+    """Access is granted only to admin users."""
     def has_permission(self, request, view):
-        """Проверяет, что пользователь админ."""
+        """Check if the user is an admin."""
         return request.user.is_authenticated and (
             request.user.is_admin or request.user.is_superuser
         )
 
 
 class IsModeratorOrAuthor(permissions.BasePermission):
-    """Доступ для модераторов и авторов объекта."""
-
+    """Access is granted to moderators and object authors."""
     def has_object_permission(self, request, view, obj):
-        """Проверяет права на объект."""
+        """Check permissions for the object."""
         return (
             request.method in permissions.SAFE_METHODS
             or request.user.is_moderator
@@ -25,10 +28,9 @@ class IsModeratorOrAuthor(permissions.BasePermission):
 
 
 class IsAdminOrReadOnly(permissions.BasePermission):
-    """Доступ на запись только для администраторов."""
-
+    """Access is granted for reading only to admin users."""
     def has_permission(self, request, view):
-        """Проверяет права на запрос."""
+        """Check permissions for the request."""
         return (
             request.method in permissions.SAFE_METHODS
             or (request.user.is_authenticated
@@ -37,9 +39,7 @@ class IsAdminOrReadOnly(permissions.BasePermission):
 
 
 class IsAuthorOrModeratorOrAdmin(permissions.BasePermission):
-    """
-    Разрешение: автор, модератор или администратор могут редактировать/удалять.
-    """
+    """Permission: author, moderator or admin can edit/delete."""
     def has_object_permission(self, request, view, obj):
         if request.method in permissions.SAFE_METHODS:
             return True
