@@ -93,16 +93,16 @@ def save_by_model(model_name: str, data_mapping: dict = DATA_MAPPING):
     model_mapping: dict = data_mapping[model_name]
     model_cleaned_data: list[dict] = get_cleaned_data(model_mapping['src'])
     try:
-        MyDynamicModel = apps.get_model(model_mapping['model'])
-        count_before: int = MyDynamicModel.objects.count()
+        my_dynamic_model = apps.get_model(model_mapping['model'])
+        count_before: int = my_dynamic_model.objects.count()
 
-        instances: list = [MyDynamicModel(**row) for row in model_cleaned_data]
-        MyDynamicModel.objects.bulk_create(instances, ignore_conflicts=True)
+        instances: list = [my_dynamic_model(**row) for row in model_cleaned_data]
+        my_dynamic_model.objects.bulk_create(instances, ignore_conflicts=True)
 
-        current_count: int = MyDynamicModel.objects.count()
+        current_count: int = my_dynamic_model.objects.count()
         inserted: int = current_count - count_before
         skipped: int = len(instances) - inserted
-        model_title: str = MyDynamicModel.__name__
+        model_title: str = my_dynamic_model.__name__
 
         logger.info(
             f'Model: {model_title} | Existing: {count_before} | '
