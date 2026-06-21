@@ -1,3 +1,15 @@
+"""
+Django management command to import test data from CSV files located in static/data/.
+This command is designed to facilitate the ingestion of test data into the Django application.
+It reads CSV files corresponding to various models defined in the DATA_MAPPING dictionary,
+cleans the data, and performs bulk insertions into the database.
+The command also handles migrations, logging, and provides real-time feedback on the import process.
+Usage:
+    python manage.py import_csv
+Ensure that the CSV files are placed in the static/data/ directory and that the
+DATA_MAPPING dictionary is correctly configured to map model names to their corresponding CSV files.
+"""
+
 import os
 import logging
 from pprint import pformat
@@ -43,8 +55,8 @@ console = Console()
 
 
 def get_cleaned_data(file_path: str) -> list[dict]:
-    '''Clean and convert CSV data into a list of dictionaries.
-
+    '''
+    Clean and convert CSV data into a list of dictionaries.
     Read the file, drop duplicates, handle empty rows, and
     rename foreign key columns to match Django's conventions.
     '''
@@ -73,8 +85,8 @@ def get_cleaned_data(file_path: str) -> list[dict]:
 
 
 def save_by_model(model_name: str, data_mapping: dict = DATA_MAPPING):
-    '''Perform bulk data insertion for a specific Django model.
-
+    '''
+    Perform bulk data insertion for a specific Django model.
     Resolve the model dynamically, execute a bulk insert query,
     filter conflicts, and trigger real-time log outputs.
     '''

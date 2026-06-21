@@ -1,3 +1,4 @@
+"""Configuration for the API app."""
 from django.apps import AppConfig
 
 

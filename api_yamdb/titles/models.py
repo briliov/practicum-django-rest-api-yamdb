@@ -1,8 +1,10 @@
+"""Models for the titles app."""
 from django.db import models
 
 
 class Category(models.Model):
-    """Модель категорий заголовков."""
+    """Model for the Category."""
+
     name = models.CharField(max_length=256)
     slug = models.SlugField(unique=True)
 
@@ -11,7 +13,7 @@ class Category(models.Model):
 
 
 class Genre(models.Model):
-    """Модель жанров для заголовков."""
+    """Model for the Genre."""
     name = models.CharField(max_length=256)
     slug = models.SlugField(unique=True)
 
@@ -20,7 +22,7 @@ class Genre(models.Model):
 
 
 class Title(models.Model):
-    """Модель заголовков."""
+    """Model for the Title."""
     name = models.CharField(max_length=256)
     year = models.IntegerField()
     category = models.ForeignKey(

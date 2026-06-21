@@ -1,10 +1,12 @@
+"""Admin configuration for the reviews app."""
+
 from django.contrib import admin
 from .models import Review, Comment
 
 
 @admin.register(Review)
 class ReviewAdmin(admin.ModelAdmin):
-    """Админка для модели Review."""
+    """Admin interface for the Review model."""
     list_display = (
         'id',
         'text_preview',
@@ -19,14 +21,14 @@ class ReviewAdmin(admin.ModelAdmin):
     ordering = ('-pub_date',)
 
     def text_preview(self, obj):
-        """Возвращает первые 50 символов текста отзыва."""
+        """Returns the first 50 characters of the review text."""
         return obj.text[:50] if obj.text else ''
-    text_preview.short_description = 'Текст отзыва'
+    text_preview.short_description = 'Review Text Preview'
 
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
-    """Админка для модели Comment."""
+    """Admin interface for the Comment model."""
     list_display = (
         'id',
         'text_preview',
@@ -40,6 +42,6 @@ class CommentAdmin(admin.ModelAdmin):
     ordering = ('pub_date',)
 
     def text_preview(self, obj):
-        """Возвращает первые 50 символов текста комментария."""
+        """Returns the first 50 characters of the comment text."""
         return obj.text[:50] if obj.text else ''
-    text_preview.short_description = 'Текст комментария'
+    text_preview.short_description = 'Comment Text Preview'
