@@ -1,26 +1,25 @@
-from django.contrib.auth import get_user_model
-from reviews.models import Review, Comment
-from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
+from django.db.models.aggregates import Avg, IntegerField
+from django.contrib.auth import get_user_model
 from django.shortcuts import get_object_or_404
+from django.db.models.functions import Coalesce
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, permissions, status, viewsets, mixins
-from rest_framework.decorators import action, api_view
-from rest_framework.response import Response
-from rest_framework_simplejwt.tokens import AccessToken
-from .serializers import ReviewSerializer, CommentSerializer
-from .permissions import IsAuthorOrModeratorOrAdmin
+from django.contrib.auth.tokens import default_token_generator
 
-from api.permissions import IsAdmin, IsAdminOrReadOnly
-from api.serializers import (
-    SignUpSerializer,
-    TokenSerializer,
-    UserMeSerializer,
-    UserSerializer,
-)
-from titles.models import Category, Genre, Title
-from .serializers import CategorySerializer, GenreSerializer, TitleSerializer
+from rest_framework.response import Response
+from rest_framework.decorators import action, api_view
+from rest_framework_simplejwt.tokens import AccessToken
+from rest_framework import filters, permissions, status, viewsets, mixins
+
+
 from .filters import TitleFilter
+from reviews.models import Review, Comment
+from titles.models import Category, Genre, Title
+from .permissions import IsAuthorOrModeratorOrAdmin, IsAdmin, IsAdminOrReadOnly
+from .serializers import (ReviewSerializer, CommentSerializer, TokenSerializer,
+                          CategorySerializer, GenreSerializer, TitleSerializer,
+                          SignUpSerializer, UserMeSerializer, UserSerializer)
+
 
 User = get_user_model()
 
@@ -163,7 +162,9 @@ class TitleViewSet(mixins.CreateModelMixin,
     """
     ViewSet, который позволяет исспользовать весь CRUD
     """
-    queryset = Title.objects.all()
+    queryset = Title.objects.annotate(
+        rating=Avg('reviews__score', output_field=IntegerField())
+    ).order_by('id')
     serializer_class = TitleSerializer
     permission_classes = (IsAdminOrReadOnly,)
     filter_backends = (DjangoFilterBackend, filters.SearchFilter,)
@@ -177,7 +178,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с отзывами."""
     serializer_class = ReviewSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly,
-                         IsAuthorOrModeratorOrAdmin]
+                          IsAuthorOrModeratorOrAdmin]
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
@@ -195,15 +196,18 @@ class CommentViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с комментариями."""
     serializer_class = CommentSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly,
-                         IsAuthorOrModeratorOrAdmin]
+                          IsAuthorOrModeratorOrAdmin]
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
-    def get_queryset(self):
+    def _get_review(self):
+        title_id = self.kwargs.get('title_id')
         review_id = self.kwargs.get('review_id')
-        review = get_object_or_404(Review, id=review_id)
-        return Comment.objects.filter(review=review)
+        return get_object_or_404(Review,
+                                 id=review_id,
+                                 title__id=title_id)
+
+    def get_queryset(self):
+        return Comment.objects.filter(review=self._get_review())
 
     def perform_create(self, serializer):
-        review_id = self.kwargs.get('review_id')
-        review = get_object_or_404(Review, id=review_id)
-        serializer.save(author=self.request.user, review=review)
+        serializer.save(author=self.request.user, review=self._get_review())

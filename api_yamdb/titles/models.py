@@ -37,7 +37,7 @@ class Title(models.Model):
     description = models.CharField(
         max_length=256,
         blank=True,
-        null=True
+        default=''
     )
 
     def __str__(self):

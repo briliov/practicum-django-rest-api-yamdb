@@ -1,3 +1,4 @@
+import datetime
 import re
 
 from django.contrib.auth import get_user_model
@@ -92,36 +93,49 @@ class GenreSerializer(serializers.ModelSerializer):
 
 class TitleSerializer(serializers.ModelSerializer):
     """Сериализатор для модели Title."""
-    rating = serializers.IntegerField(read_only=True, required=False)
     category = serializers.SlugRelatedField(
         slug_field='slug',
-        queryset=Category.objects.all()
+        queryset=Category.objects.all(),
+        required=True
     )
     genre = serializers.SlugRelatedField(
         slug_field='slug',
         queryset=Genre.objects.all(),
-        many=True
+        many=True,
+        required=True
     )
-
-    class Meta:
-        model = Title
-        fields = ('id', 'name', 'category', 'year', 'genre', 'description',
-                  'rating')
+    rating = serializers.IntegerField(read_only=True, required=False)
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        data['category'] = (CategorySerializer(instance.category).data
-                            if instance.category else None)
+        data['rating'] = getattr(instance, 'rating', None)
+        data['category'] = CategorySerializer(instance.category).data
         data['genre'] = GenreSerializer(instance.genre.all(), many=True).data
-
-        reviews = instance.reviews.all()
-        if reviews:
-            avg_score = sum(review.score for review in reviews) / len(reviews)
-            data['rating'] = round(avg_score)  # округляем до целого
-        else:
-            data['rating'] = None
-
         return data
+
+    def validate(self, attrs):
+        """Проверяет наличие жанров и категорий."""
+        if self.partial:
+            return attrs
+        for field in ['name', 'year', 'category', 'genre']:
+            if field not in attrs or not attrs[field]:
+                raise serializers.ValidationError(
+                    f'Поле "{field}" обязательно для заполнения.'
+                )
+        return attrs
+
+    def validate_year(self, value):
+        """Проверяет год выпуска."""
+        if value > datetime.datetime.now().year:
+            raise serializers.ValidationError(
+                'Год выпуска не может быть больше текущего года.'
+            )
+        return value
+
+    class Meta:
+        model = Title
+        fields = ('id', 'name', 'year', 'rating', 'description', 'genre',
+                  'category')
 
 
 class ReviewSerializer(serializers.ModelSerializer):
@@ -129,15 +143,10 @@ class ReviewSerializer(serializers.ModelSerializer):
         slug_field='username',
         read_only=True
     )
-    title = serializers.SlugRelatedField(
-        slug_field='id',
-        read_only=True
-    )
 
     class Meta:
         model = Review
-        fields = ('id', 'text', 'author', 'score', 'pub_date', 'title')
-        read_only_fields = ('title',)
+        fields = ('id', 'text', 'author', 'score', 'pub_date')
 
     def validate_score(self, value):
         if value < 1 or value > 10:
@@ -171,9 +180,3 @@ class CommentSerializer(serializers.ModelSerializer):
         model = Comment
         fields = ('id', 'text', 'author', 'pub_date')
         read_only_fields = ('review',)
-
-    def to_representation(self, instance):
-        """Гарантируем, что поле review отсутствует в ответе."""
-        data = super().to_representation(instance)
-        data.pop('review', None)
-        return data
