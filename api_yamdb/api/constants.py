@@ -1,0 +1,6 @@
+"""Constants for the api app."""
+
+MAX_USERNAME_LENGTH = 150
+MAX_EMAIL_LENGTH = 254
+MIN_SCORE_VALUE = 1
+MAX_SCORE_VALUE = 10
