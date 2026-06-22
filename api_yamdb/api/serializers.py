@@ -9,11 +9,19 @@ from rest_framework import serializers
 from titles.models import Category, Genre, Title
 from reviews.models import Review, Comment
 
+from .constants import (
+    MAX_USERNAME_LENGTH,
+    MAX_EMAIL_LENGTH,
+    MIN_SCORE_VALUE,
+    MAX_SCORE_VALUE,
+)
+
 User = get_user_model()
 
 
 class UserSerializer(serializers.ModelSerializer):
     """Serializer for the User model."""
+
     class Meta:
         model = User
         fields = (
@@ -51,8 +59,8 @@ class UserMeSerializer(UserSerializer):
 
 class SignUpSerializer(serializers.Serializer):
     """Serializer for registration."""
-    email = serializers.EmailField(max_length=254)
-    username = serializers.CharField(max_length=150)
+    email = serializers.EmailField(max_length=MAX_EMAIL_LENGTH)
+    username = serializers.CharField(max_length=MAX_USERNAME_LENGTH)
 
     def validate_username(self, value):
         """Validates the username."""
@@ -69,28 +77,45 @@ class SignUpSerializer(serializers.Serializer):
 
 class TokenSerializer(serializers.Serializer):
     """Serializer for obtaining a token."""
-    username = serializers.CharField(max_length=150)
+    username = serializers.CharField(max_length=MAX_USERNAME_LENGTH)
     confirmation_code = serializers.CharField()
 
 
-class CategorySerializer(serializers.ModelSerializer):
+class BaseCategoryGenreSerializer(serializers.ModelSerializer):
+    """Base serializer for Category and Genre models."""
+
+    class Meta:
+        fields = ('name', 'slug')
+
+
+class CategorySerializer(BaseCategoryGenreSerializer):
     """Serializer for the Category model."""
 
-    class Meta:
+    class Meta(BaseCategoryGenreSerializer.Meta):
         model = Category
-        fields = ('name', 'slug')
 
 
-class GenreSerializer(serializers.ModelSerializer):
+class GenreSerializer(BaseCategoryGenreSerializer):
     """Serializer for the Genre model."""
 
-    class Meta:
+    class Meta(BaseCategoryGenreSerializer.Meta):
         model = Genre
-        fields = ('name', 'slug')
 
 
-class TitleSerializer(serializers.ModelSerializer):
-    """Serializer for the Title model."""
+class TitleReadSerializer(serializers.ModelSerializer):
+    """Serializer for reading Title instances."""
+    category = CategorySerializer()
+    genre = GenreSerializer(many=True)
+    rating = serializers.IntegerField(read_only=True, required=False)
+
+    class Meta:
+        model = Title
+        fields = ('id', 'name', 'year', 'rating', 'description', 'genre',
+                  'category')
+
+
+class TitleWriteSerializer(serializers.ModelSerializer):
+    """Serializer for creating/updating Title instances."""
     category = serializers.SlugRelatedField(
         slug_field='slug',
         queryset=Category.objects.all(),
@@ -102,14 +127,18 @@ class TitleSerializer(serializers.ModelSerializer):
         many=True,
         required=True
     )
-    rating = serializers.IntegerField(read_only=True, required=False)
 
-    def to_representation(self, instance):
-        data = super().to_representation(instance)
-        data['rating'] = getattr(instance, 'rating', None)
-        data['category'] = CategorySerializer(instance.category).data
-        data['genre'] = GenreSerializer(instance.genre.all(), many=True).data
-        return data
+    class Meta:
+        model = Title
+        fields = ('id', 'name', 'year', 'description', 'genre', 'category')
+
+    def validate_year(self, value):
+        """Validates the release year."""
+        if value > datetime.datetime.now().year:
+            raise serializers.ValidationError(
+                'The release year cannot be greater than the current year.'
+            )
+        return value
 
     def validate(self, attrs):
         """Validates the presence of genres and categories."""
@@ -121,18 +150,6 @@ class TitleSerializer(serializers.ModelSerializer):
                     f'Field "{field}" is required.'
                 )
         return attrs
-
-    def validate_year(self, value):
-        """Validates the release year."""
-        if value > datetime.datetime.now().year:
-            raise serializers.ValidationError(
-                'The release year cannot be greater than the current year.')
-        return value
-
-    class Meta:
-        model = Title
-        fields = ('id', 'name', 'year', 'rating', 'description', 'genre',
-                  'category')
 
 
 class ReviewSerializer(serializers.ModelSerializer):
@@ -148,25 +165,29 @@ class ReviewSerializer(serializers.ModelSerializer):
 
     def validate_score(self, value):
         """Validates the score to be between 1 and 10."""
-        if value < 1 or value > 10:
+        if value < MIN_SCORE_VALUE or value > MAX_SCORE_VALUE:
             raise serializers.ValidationError(
                 'Score must be between 1 and 10'
             )
         return value
 
-    def validate(self, data):  # type: ignore
+    def validate(self, data):
         """Validates that a user can only leave one review per title."""
         request = self.context.get('request')
-        if request and request.method == 'POST':
-            view = self.context.get('view')
-            title_id = getattr(view, 'kwargs', {}).get('title_id')
-            if Review.objects.filter(
-                author=request.user,
-                title_id=title_id
-            ).exists():
-                raise serializers.ValidationError(
-                    'You have already left a review for this title'
-                )
+
+        if not request or request.method != 'POST':
+            return data
+
+        view = self.context.get('view')
+        title_id = getattr(view, 'kwargs', {}).get('title_id')
+
+        if Review.objects.filter(
+            author=request.user,
+            title_id=title_id
+        ).exists():
+            raise serializers.ValidationError(
+                'You have already left a review for this title'
+            )
         return data
 
 
