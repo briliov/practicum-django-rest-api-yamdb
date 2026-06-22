@@ -3,13 +3,9 @@
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 
-from titles.models import Title
 from users.models import User
-
-# Константы
-MIN_SCORE = 1
-MAX_SCORE = 10
-MAX_PREVIEW_TEXT_LENGTH = 50
+from titles.models import Title
+from .constants import MIN_SCORE, MAX_SCORE, MAX_PREVIEW_TEXT_LENGTH
 
 
 class BaseReviewComment(models.Model):
