@@ -5,7 +5,7 @@ from django.contrib.auth.models import Group
 
 from .models import User
 
-admin.site.empty_value_display = '-пусто-'
+admin.site.empty_value_display = '-NULL-'
 
 admin.site.unregister(Group)
 
