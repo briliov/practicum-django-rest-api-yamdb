@@ -117,7 +117,7 @@ class TitleReadSerializer(BaseTitleSerializer):
     rating = serializers.IntegerField(read_only=True, required=False)
 
     class Meta(BaseTitleSerializer.Meta):
-        fields = BaseTitleSerializer.Meta.fields + ('rating',)  # type: ignore
+        fields = BaseTitleSerializer.Meta.fields + ('rating',)
 
 
 class TitleWriteSerializer(BaseTitleSerializer):

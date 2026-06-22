@@ -27,3 +27,6 @@ reportAttributeAccessIssue = 'none'
 reportOptionalSubscript = 'none'
 
 typeCheckingMode = 'basic'
+
+[tool.mypy]
+allow_untyped_defs = true

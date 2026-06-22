@@ -147,12 +147,14 @@ class GenreViewSet(mixins.CreateModelMixin,
     lookup_field = 'slug'
 
 
-class TitleViewSet(mixins.CreateModelMixin,
-                   mixins.ListModelMixin,
-                   mixins.RetrieveModelMixin,
-                   mixins.UpdateModelMixin,
-                   mixins.DestroyModelMixin,
-                   viewsets.GenericViewSet):
+class TitleViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet
+):
     """ViewSet for managing titles. Allows GET, POST, PATCH, DELETE requests."""
     queryset = Title.objects.annotate(
         rating=Avg('reviews__score')
@@ -168,6 +170,26 @@ class TitleViewSet(mixins.CreateModelMixin,
         if self.request.method in permissions.SAFE_METHODS:
             return TitleReadSerializer
         return TitleWriteSerializer
+
+    def create(self, request, *args, **kwargs):
+        """Handle creation and return response via ReadSerializer for Postman."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+
+        read_serializer = TitleReadSerializer(serializer.instance)
+        return Response(read_serializer.data, status=status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        """Handle update and return response via ReadSerializer for Postman."""
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+
+        read_serializer = TitleReadSerializer(serializer.instance)
+        return Response(read_serializer.data)
 
 
 class ReviewViewSet(viewsets.ModelViewSet):
