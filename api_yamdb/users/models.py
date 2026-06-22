@@ -2,14 +2,13 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
-USER = 'user'
-MODERATOR = 'moderator'
-ADMIN = 'admin'
-
-ROLE_CHOICES = (
-    (USER, 'Пользователь'),
-    (MODERATOR, 'Модератор'),
-    (ADMIN, 'Администратор'),
+from .constants import (
+    ADMIN,
+    MODERATOR,
+    USER,
+    MAX_EMAIL_LENGTH,
+    MAX_ROLE_LENGTH,
+    ROLE_CHOICES,
 )
 
 
@@ -18,18 +17,18 @@ class User(AbstractUser):
 
     email = models.EmailField(
         'Email address',
-        max_length=254,
-        unique=True
+        max_length=MAX_EMAIL_LENGTH,
+        unique=True,
     )
     bio = models.TextField(
         'Biography',
-        blank=True
+        blank=True,
     )
     role = models.CharField(
         'Role',
-        max_length=20,
+        max_length=MAX_ROLE_LENGTH,
         choices=ROLE_CHOICES,
-        default=USER
+        default=USER,
     )
 
     class Meta:
