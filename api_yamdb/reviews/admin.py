@@ -3,6 +3,7 @@
 from django.contrib import admin
 
 from .models import Review, Comment
+from .constants import MAX_PREVIEW_TEXT_LENGTH
 
 
 @admin.register(Review)
@@ -21,10 +22,10 @@ class ReviewAdmin(admin.ModelAdmin):
     readonly_fields = ('pub_date',)
     ordering = ('-pub_date',)
 
-    @admin.display(description='Текст отзыва')
+    @admin.display(description='Review text preview')
     def text_preview(self, obj):
         """Returns the first 50 characters of the review text."""
-        return obj.text[:50] if obj.text else ''
+        return obj.text[:MAX_PREVIEW_TEXT_LENGTH] if obj.text else ''
 
 
 @admin.register(Comment)
@@ -42,7 +43,7 @@ class CommentAdmin(admin.ModelAdmin):
     readonly_fields = ('pub_date',)
     ordering = ('-pub_date',)
 
-    @admin.display(description='Текст комментария')
+    @admin.display(description='Review text preview')
     def text_preview(self, obj):
         """Returns the first 50 characters of the comment text."""
-        return obj.text[:50] if obj.text else ''
+        return obj.text[:MAX_PREVIEW_TEXT_LENGTH] if obj.text else ''
