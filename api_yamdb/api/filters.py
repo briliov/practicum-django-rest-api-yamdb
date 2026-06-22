@@ -1,4 +1,7 @@
-"""FilterSet for Title model to enable filtering by category, genre, name, and year."""
+"""
+FilterSet for Title model to enable filtering by category, genre, name,
+and year.
+"""
 
 import django_filters
 
