@@ -1,4 +1,5 @@
 from django.contrib import admin
+
 from .models import Review, Comment
 
 
@@ -18,10 +19,10 @@ class ReviewAdmin(admin.ModelAdmin):
     readonly_fields = ('pub_date',)
     ordering = ('-pub_date',)
 
+    @admin.display(description='Текст отзыва')
     def text_preview(self, obj):
         """Возвращает первые 50 символов текста отзыва."""
         return obj.text[:50] if obj.text else ''
-    text_preview.short_description = 'Текст отзыва'
 
 
 @admin.register(Comment)
@@ -37,9 +38,9 @@ class CommentAdmin(admin.ModelAdmin):
     list_filter = ('author', 'review', 'pub_date')
     search_fields = ('text', 'author__username', 'review__text')
     readonly_fields = ('pub_date',)
-    ordering = ('pub_date',)
+    ordering = ('-pub_date',)
 
+    @admin.display(description='Текст комментария')
     def text_preview(self, obj):
         """Возвращает первые 50 символов текста комментария."""
         return obj.text[:50] if obj.text else ''
-    text_preview.short_description = 'Текст комментария'
