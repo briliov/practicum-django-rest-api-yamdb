@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.mail import send_mail
 from django.db.models.aggregates import Avg
 from django.contrib.auth import get_user_model
@@ -56,7 +57,7 @@ def signup(request):
     send_mail(
         'Your confirmation code for YaMDb',
         f'Your confirmation code for YaMDb: {confirmation_code}',
-        'from@example.com',
+        settings.DEFAULT_FROM_EMAIL,
         [email],
         fail_silently=True,
     )
