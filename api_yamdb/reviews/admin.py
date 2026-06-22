@@ -1,7 +1,9 @@
 """Admin configuration for the reviews app."""
 
 from django.contrib import admin
+
 from .models import Review, Comment
+from .constants import MAX_PREVIEW_TEXT_LENGTH
 
 
 @admin.register(Review)
@@ -20,10 +22,10 @@ class ReviewAdmin(admin.ModelAdmin):
     readonly_fields = ('pub_date',)
     ordering = ('-pub_date',)
 
+    @admin.display(description='Review text preview')
     def text_preview(self, obj):
         """Returns the first 50 characters of the review text."""
-        return obj.text[:50] if obj.text else ''
-    text_preview.short_description = 'Review Text Preview'
+        return obj.text[:MAX_PREVIEW_TEXT_LENGTH] if obj.text else ''
 
 
 @admin.register(Comment)
@@ -39,9 +41,9 @@ class CommentAdmin(admin.ModelAdmin):
     list_filter = ('author', 'review', 'pub_date')
     search_fields = ('text', 'author__username', 'review__text')
     readonly_fields = ('pub_date',)
-    ordering = ('pub_date',)
+    ordering = ('-pub_date',)
 
+    @admin.display(description='Review text preview')
     def text_preview(self, obj):
         """Returns the first 50 characters of the comment text."""
-        return obj.text[:50] if obj.text else ''
-    text_preview.short_description = 'Comment Text Preview'
+        return obj.text[:MAX_PREVIEW_TEXT_LENGTH] if obj.text else ''

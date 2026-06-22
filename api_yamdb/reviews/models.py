@@ -3,31 +3,51 @@
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 
-from titles.models import Title
 from users.models import User
+from titles.models import Title
+from .constants import MIN_SCORE, MAX_SCORE, MAX_PREVIEW_TEXT_LENGTH
 
 
-class Review(models.Model):
+class BaseReviewComment(models.Model):
+    """Abstract base model for Review and Comment."""
+    author = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='%(class)ss',
+        verbose_name='Author'
+    )
+    text = models.TextField(
+        'Text'
+    )
+    pub_date = models.DateTimeField(
+        'Publication date',
+        auto_now_add=True
+    )
+
+    class Meta:
+        abstract = True
+
+    def __str__(self):
+        return self.text[:MAX_PREVIEW_TEXT_LENGTH]
+
+
+class Review(BaseReviewComment):
     """Model for the Review."""
     title = models.ForeignKey(
         Title,
         on_delete=models.CASCADE,
-        related_name='reviews'
+        related_name='reviews',
+        verbose_name='Review'
     )
-    author = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name='reviews'
-    )
-    text = models.TextField('Review Text')
     score = models.PositiveSmallIntegerField(
         'Score',
-        validators=[MinValueValidator(1), MaxValueValidator(10)]
+        validators=[MinValueValidator(MIN_SCORE), MaxValueValidator(MAX_SCORE)]
     )
-    pub_date = models.DateTimeField('Publication Date', auto_now_add=True)
 
-    class Meta:
+    class Meta():
         ordering = ('-pub_date',)
+        verbose_name = 'Review'
+        verbose_name_plural = 'Reviews'
         constraints = [
             models.UniqueConstraint(
                 fields=['title', 'author'],
@@ -35,27 +55,17 @@ class Review(models.Model):
             )
         ]
 
-    def __str__(self):
-        return self.text[:50]
 
-
-class Comment(models.Model):
+class Comment(BaseReviewComment):
     """Model for the Comment."""
     review = models.ForeignKey(
         Review,
         on_delete=models.CASCADE,
-        related_name='comments'
+        related_name='comments',
+        verbose_name='Review'
     )
-    author = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name='comments'
-    )
-    text = models.TextField('Comment Text')
-    pub_date = models.DateTimeField('Publication Date', auto_now_add=True)
 
-    class Meta:
-        ordering = ('pub_date',)
-
-    def __str__(self):
-        return self.text[:50]
+    class Meta():
+        ordering = ('-pub_date',)
+        verbose_name = 'Comment'
+        verbose_name_plural = 'Comments'
