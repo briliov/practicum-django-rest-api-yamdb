@@ -8,7 +8,7 @@ from titles.models import Title
 from .constants import MIN_SCORE, MAX_SCORE, MAX_PREVIEW_TEXT_LENGTH
 
 
-class BaseReviewComment(models.Model):
+class UserContent(models.Model):
     """Abstract base model for Review and Comment."""
     author = models.ForeignKey(
         User,
@@ -26,12 +26,13 @@ class BaseReviewComment(models.Model):
 
     class Meta:
         abstract = True
+        ordering = ('-pub_date',)
 
     def __str__(self):
         return self.text[:MAX_PREVIEW_TEXT_LENGTH]
 
 
-class Review(BaseReviewComment):
+class Review(UserContent):
     """Model for the Review."""
     title = models.ForeignKey(
         Title,
@@ -44,8 +45,7 @@ class Review(BaseReviewComment):
         validators=[MinValueValidator(MIN_SCORE), MaxValueValidator(MAX_SCORE)]
     )
 
-    class Meta():
-        ordering = ('-pub_date',)
+    class Meta(UserContent.Meta):
         verbose_name = 'Review'
         verbose_name_plural = 'Reviews'
         constraints = [
@@ -56,7 +56,7 @@ class Review(BaseReviewComment):
         ]
 
 
-class Comment(BaseReviewComment):
+class Comment(UserContent):
     """Model for the Comment."""
     review = models.ForeignKey(
         Review,
@@ -65,7 +65,6 @@ class Comment(BaseReviewComment):
         verbose_name='Review'
     )
 
-    class Meta():
-        ordering = ('-pub_date',)
+    class Meta(UserContent.Meta):
         verbose_name = 'Comment'
         verbose_name_plural = 'Comments'

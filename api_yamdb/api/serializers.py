@@ -81,24 +81,24 @@ class TokenSerializer(serializers.Serializer):
     confirmation_code = serializers.CharField()
 
 
-class BaseCategoryGenreSerializer(serializers.ModelSerializer):
+class NameSlugSerializer(serializers.ModelSerializer):
     """Base serializer for Category and Genre models."""
 
     class Meta:
         fields = ('name', 'slug')
 
 
-class CategorySerializer(BaseCategoryGenreSerializer):
+class CategorySerializer(NameSlugSerializer):
     """Serializer for the Category model."""
 
-    class Meta(BaseCategoryGenreSerializer.Meta):
+    class Meta(NameSlugSerializer.Meta):
         model = Category
 
 
-class GenreSerializer(BaseCategoryGenreSerializer):
+class GenreSerializer(NameSlugSerializer):
     """Serializer for the Genre model."""
 
-    class Meta(BaseCategoryGenreSerializer.Meta):
+    class Meta(NameSlugSerializer.Meta):
         model = Genre
 
 
