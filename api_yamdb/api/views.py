@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.mail import send_mail
 from django.db.models.aggregates import Avg
 from django.contrib.auth import get_user_model
@@ -11,7 +12,7 @@ from rest_framework import filters, permissions, status, viewsets, mixins
 
 
 from .filters import TitleFilter
-from reviews.models import Review, Comment
+from reviews.models import Review
 from titles.models import Category, Genre, Title
 from .permissions import IsAuthorOrModeratorOrAdmin, IsAdmin, IsAdminOrReadOnly
 from .serializers import (ReviewSerializer, CommentSerializer, TokenSerializer,
@@ -56,7 +57,7 @@ def signup(request):
     send_mail(
         'Your confirmation code for YaMDb',
         f'Your confirmation code for YaMDb: {confirmation_code}',
-        'from@example.com',
+        settings.DEFAULT_FROM_EMAIL,
         [email],
         fail_silently=True,
     )
@@ -120,30 +121,26 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-class CategoryViewSet(mixins.CreateModelMixin,
-                      mixins.ListModelMixin,
-                      mixins.DestroyModelMixin,
-                      viewsets.GenericViewSet):
+class BaseViewSet(mixins.CreateModelMixin,
+                  mixins.ListModelMixin,
+                  mixins.DestroyModelMixin,
+                  viewsets.GenericViewSet):
+    permission_classes = (IsAdminOrReadOnly,)
+    filter_backends = (filters.SearchFilter,)
+    search_fields = ('name', )
+    lookup_field = 'slug'
+
+
+class CategoryViewSet(BaseViewSet):
     """ViewSet that allows using GET, POST, DELETE requests for categories."""
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
-    permission_classes = (IsAdminOrReadOnly,)
-    filter_backends = (filters.SearchFilter,)
-    search_fields = ('name', )
-    lookup_field = 'slug'
 
 
-class GenreViewSet(mixins.CreateModelMixin,
-                   mixins.ListModelMixin,
-                   mixins.DestroyModelMixin,
-                   viewsets.GenericViewSet):
+class GenreViewSet(BaseViewSet):
     """ViewSet that allows using GET, POST, DELETE requests for genres."""
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
-    permission_classes = (IsAdminOrReadOnly,)
-    filter_backends = (filters.SearchFilter,)
-    search_fields = ('name', )
-    lookup_field = 'slug'
 
 
 class TitleViewSet(mixins.CreateModelMixin,
@@ -165,45 +162,42 @@ class TitleViewSet(mixins.CreateModelMixin,
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
 
-class ReviewViewSet(viewsets.ModelViewSet):
-    """ViewSet for managing reviews."""
-    serializer_class = ReviewSerializer
+class BaseReviewCommentViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly,
                           IsAuthorOrModeratorOrAdmin]
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
-    def _get_title(self):
+
+class ReviewViewSet(BaseReviewCommentViewSet):
+    """ViewSet for managing reviews."""
+    serializer_class = ReviewSerializer
+
+    def _get_title(self) -> Title:
         """Helper method to retrieve the title based on title_id."""
-        title_id = self.kwargs.get('title_id')
-        return get_object_or_404(Title, id=title_id)
+        return get_object_or_404(Title, id=self.kwargs.get('title_id'))
 
     def get_queryset(self):
         """Retrieve reviews for the specific title."""
-        return Review.objects.filter(title=self._get_title())
+        return self._get_title().reviews.all()
 
     def perform_create(self, serializer):
         """Create a new review for the specific title."""
         serializer.save(author=self.request.user, title=self._get_title())
 
 
-class CommentViewSet(viewsets.ModelViewSet):
+class CommentViewSet(BaseReviewCommentViewSet):
     """ViewSet for managing comments on reviews."""
     serializer_class = CommentSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly,
-                          IsAuthorOrModeratorOrAdmin]
-    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def _get_review(self):
         """Helper method to retrieve the review based on title_id and review_id."""
-        title_id = self.kwargs.get('title_id')
-        review_id = self.kwargs.get('review_id')
         return get_object_or_404(Review,
-                                 id=review_id,
-                                 title__id=title_id)
+                                 id=self.kwargs.get('review_id'),
+                                 title__id=self.kwargs.get('title_id'))
 
     def get_queryset(self):
         """Retrieve comments for the specific review."""
-        return Comment.objects.filter(review=self._get_review())
+        return self._get_review().comments.all()
 
     def perform_create(self, serializer):
         """Create a new comment for the specific review."""
