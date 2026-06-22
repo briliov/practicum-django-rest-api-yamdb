@@ -15,7 +15,8 @@ from reviews.models import Review, Comment
 from titles.models import Category, Genre, Title
 from .permissions import IsAuthorOrModeratorOrAdmin, IsAdmin, IsAdminOrReadOnly
 from .serializers import (ReviewSerializer, CommentSerializer, TokenSerializer,
-                          CategorySerializer, GenreSerializer, TitleSerializer,
+                          CategorySerializer, GenreSerializer, 
+                          TitleReadSerializer, TitleWriteSerializer,  # Изменено здесь
                           SignUpSerializer, UserMeSerializer, UserSerializer)
 
 
@@ -156,13 +157,17 @@ class TitleViewSet(mixins.CreateModelMixin,
     queryset = Title.objects.annotate(
         rating=Avg('reviews__score')
     ).order_by('id')
-    serializer_class = TitleSerializer
     permission_classes = (IsAdminOrReadOnly,)
     filter_backends = (DjangoFilterBackend, filters.SearchFilter,)
     filterset_class = TitleFilter
     search_fields = ('category', 'genre', 'name', 'year')
-
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+
+    def get_serializer_class(self):
+        """Return appropriate serializer based on request method."""
+        if self.request.method in permissions.SAFE_METHODS:
+            return TitleReadSerializer
+        return TitleWriteSerializer
 
 
 class ReviewViewSet(viewsets.ModelViewSet):

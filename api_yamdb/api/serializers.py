@@ -102,19 +102,25 @@ class GenreSerializer(BaseCategoryGenreSerializer):
         model = Genre
 
 
-class TitleReadSerializer(serializers.ModelSerializer):
+class BaseTitleSerializer(serializers.ModelSerializer):
+    """Base serializer for Title model (common fields)."""
+
+    class Meta:
+        model = Title
+        fields = ('id', 'name', 'year', 'description', 'genre', 'category')
+
+
+class TitleReadSerializer(BaseTitleSerializer):
     """Serializer for reading Title instances."""
     category = CategorySerializer()
     genre = GenreSerializer(many=True)
     rating = serializers.IntegerField(read_only=True, required=False)
 
-    class Meta:
-        model = Title
-        fields = ('id', 'name', 'year', 'rating', 'description', 'genre',
-                  'category')
+    class Meta(BaseTitleSerializer.Meta):
+        fields = BaseTitleSerializer.Meta.fields + ('rating',)  # type: ignore
 
 
-class TitleWriteSerializer(serializers.ModelSerializer):
+class TitleWriteSerializer(BaseTitleSerializer):
     """Serializer for creating/updating Title instances."""
     category = serializers.SlugRelatedField(
         slug_field='slug',
@@ -127,10 +133,6 @@ class TitleWriteSerializer(serializers.ModelSerializer):
         many=True,
         required=True
     )
-
-    class Meta:
-        model = Title
-        fields = ('id', 'name', 'year', 'description', 'genre', 'category')
 
     def validate_year(self, value):
         """Validates the release year."""
