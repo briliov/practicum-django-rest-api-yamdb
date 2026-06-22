@@ -15,8 +15,8 @@ from reviews.models import Review, Comment
 from titles.models import Category, Genre, Title
 from .permissions import IsAuthorOrModeratorOrAdmin, IsAdmin, IsAdminOrReadOnly
 from .serializers import (ReviewSerializer, CommentSerializer, TokenSerializer,
-                          CategorySerializer, GenreSerializer, 
-                          TitleReadSerializer, TitleWriteSerializer,  # Изменено здесь
+                          CategorySerializer, GenreSerializer,
+                          TitleReadSerializer, TitleWriteSerializer,
                           SignUpSerializer, UserMeSerializer, UserSerializer)
 
 
