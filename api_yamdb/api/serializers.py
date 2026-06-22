@@ -104,20 +104,18 @@ class GenreSerializer(BaseCategoryGenreSerializer):
 
 class BaseTitleSerializer(serializers.ModelSerializer):
     """Base serializer for Title model (common fields)."""
+    rating = serializers.IntegerField(read_only=True, required=False)
 
     class Meta:
         model = Title
-        fields = ('id', 'name', 'year', 'description', 'genre', 'category')
+        fields = ('id', 'name', 'year', 'description', 'genre', 'category',
+                  'rating')
 
 
 class TitleReadSerializer(BaseTitleSerializer):
     """Serializer for reading Title instances."""
     category = CategorySerializer()
     genre = GenreSerializer(many=True)
-    rating = serializers.IntegerField(read_only=True, required=False)
-
-    class Meta(BaseTitleSerializer.Meta):
-        fields = BaseTitleSerializer.Meta.fields + ('rating',)
 
 
 class TitleWriteSerializer(BaseTitleSerializer):
@@ -152,6 +150,12 @@ class TitleWriteSerializer(BaseTitleSerializer):
                     f'Field "{field}" is required.'
                 )
         return attrs
+
+    def to_representation(self, instance):
+        """Represenation for Title"""
+        if not hasattr(instance, 'rating'):
+            instance.rating = None
+        return TitleReadSerializer(instance, context=self.context).data
 
 
 class ReviewSerializer(serializers.ModelSerializer):
