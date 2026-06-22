@@ -73,7 +73,8 @@ def token(request):
     serializer.is_valid(raise_exception=True)
 
     username = getattr(serializer.validated_data, 'get')('username')
-    confirmation_code = getattr(serializer.validated_data, 'get')('confirmation_code')
+    confirmation_code = getattr(serializer.validated_data, 'get'
+                                )('confirmation_code')
 
     user = get_object_or_404(User, username=username)
 
@@ -91,7 +92,15 @@ def token(request):
     )
 
 
-class UserViewSet(viewsets.ModelViewSet):
+class NoPutModelViewSet(viewsets.ModelViewSet):
+    """
+    Standard ModelViewSet that strictly prohibits the PUT HTTP method.
+    Resource updates are enforced exclusively via partial updates using PATCH.
+    """
+    http_method_names = ['get', 'post', 'patch', 'delete']
+
+
+class UserViewSet(NoPutModelViewSet):
     """ViewSet for managing users. Allows GET, POST, PATCH, DELETE requests."""
     queryset = User.objects.all()
     serializer_class = UserSerializer
@@ -99,7 +108,6 @@ class UserViewSet(viewsets.ModelViewSet):
     filter_backends = (filters.SearchFilter,)
     search_fields = ('username',)
     lookup_field = 'username'
-    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     @action(
         methods=['GET', 'PATCH'],
@@ -122,41 +130,43 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-class BaseViewSet(mixins.CreateModelMixin,
-                  mixins.ListModelMixin,
-                  mixins.DestroyModelMixin,
-                  viewsets.GenericViewSet):
+class CreateListDestroyMixin(mixins.CreateModelMixin,
+                             mixins.ListModelMixin,
+                             mixins.DestroyModelMixin):
+    """Mixin providing Create, List, and Destroy actions."""
+
+
+class AdminManageableSlugViewSet(CreateListDestroyMixin,
+                                 viewsets.GenericViewSet):
     permission_classes = (IsAdminOrReadOnly,)
     filter_backends = (filters.SearchFilter,)
-    search_fields = ('name', )
+    search_fields = ('name',)
     lookup_field = 'slug'
 
 
-class CategoryViewSet(BaseViewSet):
-    """ViewSet that allows using GET, POST, DELETE requests for categories."""
+class CategoryViewSet(AdminManageableSlugViewSet):
+    """ViewSet that allows LIST, POST, and DELETE requests for categories."""
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
 
 
-class GenreViewSet(BaseViewSet):
-    """ViewSet that allows using GET, POST, DELETE requests for genres."""
+class GenreViewSet(AdminManageableSlugViewSet):
+    """ViewSet that allows LIST, POST, and DELETE requests for genres."""
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
 
 
-class TitleViewSet(mixins.CreateModelMixin,
-                   mixins.ListModelMixin,
-                   mixins.RetrieveModelMixin,
-                   mixins.UpdateModelMixin,
-                   mixins.DestroyModelMixin,
-                   viewsets.GenericViewSet):
-    """ViewSet for managing titles. Allows GET, POST, PATCH, DELETE requests."""
-    queryset = Title.objects.annotate(rating=Avg('reviews__score')).order_by('id')
-    permission_classes = (IsAdminOrReadOnly,)
+class TitleViewSet(NoPutModelViewSet):
+    """
+    ViewSet for managing titles. Allows GET, POST, PATCH, DELETE requests.
+    """
+    queryset = Title.objects.annotate(rating=Avg('reviews__score')
+                                      ).order_by('id')
+    serializer_class = Title
+    permission_classes = [IsAdminOrReadOnly]
     filter_backends = (DjangoFilterBackend, filters.SearchFilter,)
     filterset_class = TitleFilter
     search_fields = ('category', 'genre', 'name', 'year')
-    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_serializer_class(self):
         """Return appropriate serializer based on request method."""
@@ -165,15 +175,10 @@ class TitleViewSet(mixins.CreateModelMixin,
         return TitleWriteSerializer
 
 
-class BaseReviewCommentViewSet(viewsets.ModelViewSet):
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly,
-                          IsAuthorOrModeratorOrAdmin]
-    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
-
-
-class ReviewViewSet(BaseReviewCommentViewSet):
+class ReviewViewSet(NoPutModelViewSet):
     """ViewSet for managing reviews."""
     serializer_class = ReviewSerializer
+    permission_classes = [IsAuthorOrModeratorOrAdmin]
 
     def _get_title(self) -> Title:
         """Helper method to retrieve the title based on title_id."""
@@ -188,12 +193,15 @@ class ReviewViewSet(BaseReviewCommentViewSet):
         serializer.save(author=self.request.user, title=self._get_title())
 
 
-class CommentViewSet(BaseReviewCommentViewSet):
+class CommentViewSet(NoPutModelViewSet):
     """ViewSet for managing comments on reviews."""
     serializer_class = CommentSerializer
+    permission_classes = [IsAuthorOrModeratorOrAdmin]
 
     def _get_review(self):
-        """Helper method to retrieve the review based on title_id and review_id."""
+        """
+        Helper method to retrieve the review based on title_id and review_id.
+        """
         return get_object_or_404(Review,
                                  id=self.kwargs.get('review_id'),
                                  title__id=self.kwargs.get('title_id'))
