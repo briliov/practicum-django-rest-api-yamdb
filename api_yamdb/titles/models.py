@@ -1,44 +1,73 @@
+"""Models for the titles app."""
 from django.db import models
 
-
-class Category(models.Model):
-    """Модель категорий заголовков."""
-    name = models.CharField(max_length=256)
-    slug = models.SlugField(unique=True)
-
-    def __str__(self):
-        return self.name
+from .validators import validate_year
+from .constansts import MAX_LENGTH_NAME
 
 
-class Genre(models.Model):
-    """Модель жанров для заголовков."""
-    name = models.CharField(max_length=256)
-    slug = models.SlugField(unique=True)
+class NameModel(models.Model):
+    """Abstract model for name field."""
+
+    name = models.CharField(max_length=MAX_LENGTH_NAME,
+                            verbose_name='Name')
 
     def __str__(self):
         return self.name
 
+    class Meta:
+        abstract = True
 
-class Title(models.Model):
-    """Модель заголовков."""
-    name = models.CharField(max_length=256)
-    year = models.IntegerField()
+
+class NameSlugModel(NameModel):
+    """Abstract model for name and slug fields."""
+
+    slug = models.SlugField(unique=True,
+                            verbose_name='Slug')
+
+    class Meta:
+        abstract = True
+
+
+class Category(NameSlugModel):
+    """Model for the Category."""
+
+    class Meta:
+        verbose_name = 'Category'
+        verbose_name_plural = 'Categories'
+
+
+class Genre(NameSlugModel):
+    """Model for the Genre."""
+
+    class Meta:
+        verbose_name = 'Genre'
+        verbose_name_plural = 'Genres'
+
+
+class Title(NameModel):
+    """Model for the Title."""
+    year = models.SmallIntegerField(verbose_name='Year of Release',
+                                    validators=[validate_year,])
     category = models.ForeignKey(
         Category,
         on_delete=models.SET_NULL,
         related_name='titles',
         blank=True,
-        null=True
+        null=True,
+        verbose_name='Category'
     )
     genre = models.ManyToManyField(
         Genre,
-        related_name='titles'
+        related_name='titles',
+        verbose_name='Genres'
     )
     description = models.CharField(
-        max_length=256,
+        max_length=MAX_LENGTH_NAME,
         blank=True,
-        null=True
+        default='',
+        verbose_name='Title Description'
     )
 
-    def __str__(self):
-        return self.name
+    class Meta:
+        verbose_name = 'Title'
+        verbose_name_plural = 'Titles'

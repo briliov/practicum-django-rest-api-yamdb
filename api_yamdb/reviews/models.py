@@ -1,5 +1,7 @@
-from django.core.validators import MinValueValidator, MaxValueValidator
+"""Models for the reviews app."""
+
 from django.db import models
+from django.core.validators import MinValueValidator, MaxValueValidator
 
 from titles.models import Title
 from users.models import User
@@ -7,48 +9,49 @@ from users.models import User
 # Константы
 MIN_SCORE = 1
 MAX_SCORE = 10
+MAX_PREVIEW_TEXT_LENGTH = 50
 
 
 class BaseReviewComment(models.Model):
-    """Абстрактная базовая модель для Review и Comment."""
+    """Abstract base model for Review and Comment."""
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
         related_name='%(class)ss',
-        verbose_name='Автор'
+        verbose_name='Author'
     )
     text = models.TextField(
-        'Текст'
+        'Text'
     )
     pub_date = models.DateTimeField(
-        'Дата публикации',
+        'Publication date',
         auto_now_add=True
     )
 
     class Meta:
         abstract = True
-        ordering = ('-pub_date',)
 
     def __str__(self):
-        return self.text[:50]
+        return self.text[:MAX_PREVIEW_TEXT_LENGTH]
 
 
 class Review(BaseReviewComment):
-    """Модель отзыва на произведение."""
+    """Model for the Review."""
     title = models.ForeignKey(
         Title,
         on_delete=models.CASCADE,
         related_name='reviews',
-        verbose_name='Произведение'
+        verbose_name='Review'
     )
     score = models.PositiveSmallIntegerField(
-        'Оценка',
+        'Score',
         validators=[MinValueValidator(MIN_SCORE), MaxValueValidator(MAX_SCORE)]
     )
 
-    class Meta(BaseReviewComment.Meta):
-        verbose_name = 'Отзыв'
-        verbose_name_plural = 'Отзывы'
+    class Meta():
+        ordering = ('-pub_date',)
+        verbose_name = 'Review'
+        verbose_name_plural = 'Reviews'
         constraints = [
             models.UniqueConstraint(
                 fields=['title', 'author'],
@@ -58,14 +61,15 @@ class Review(BaseReviewComment):
 
 
 class Comment(BaseReviewComment):
-    """Модель комментария к отзыву."""
+    """Model for the Comment."""
     review = models.ForeignKey(
         Review,
         on_delete=models.CASCADE,
         related_name='comments',
-        verbose_name='Отзыв'
+        verbose_name='Review'
     )
 
-    class Meta(BaseReviewComment.Meta):
-        verbose_name = 'Комментарий'
-        verbose_name_plural = 'Комментарии'
+    class Meta():
+        ordering = ('-pub_date',)
+        verbose_name = 'Comment'
+        verbose_name_plural = 'Comments'

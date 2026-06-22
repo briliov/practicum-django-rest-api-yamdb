@@ -1,3 +1,4 @@
+"""Admin configuration for the User model."""
 from django.contrib import admin
 
 from .models import User
@@ -7,7 +8,7 @@ admin.site.empty_value_display = '-пусто-'
 
 @admin.register(User)
 class UserAdmin(admin.ModelAdmin):
-    """Административная панель для модели User."""
+    """Admin panel for the User model."""
 
     list_display = (
         'pk', 'username', 'email', 'role', 'is_superuser'

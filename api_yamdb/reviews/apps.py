@@ -1,3 +1,4 @@
+"""Configuration for the reviews app."""
 from django.apps import AppConfig
 
 

@@ -1,50 +1,47 @@
-from django.contrib.auth import get_user_model
-from reviews.models import Review, Comment
-from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
+from django.db.models.aggregates import Avg
+from django.contrib.auth import get_user_model
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, permissions, status, viewsets, mixins
-from rest_framework.decorators import action, api_view
+from django.contrib.auth.tokens import default_token_generator
 from rest_framework.response import Response
+from rest_framework.decorators import action, api_view
 from rest_framework_simplejwt.tokens import AccessToken
-from .serializers import ReviewSerializer, CommentSerializer
-from .permissions import IsAuthorOrModeratorOrAdmin
+from rest_framework import filters, permissions, status, viewsets, mixins
 
-from api.permissions import IsAdmin, IsAdminOrReadOnly
-from api.serializers import (
-    SignUpSerializer,
-    TokenSerializer,
-    UserMeSerializer,
-    UserSerializer,
-)
-from titles.models import Category, Genre, Title
-from .serializers import CategorySerializer, GenreSerializer, TitleSerializer
+
 from .filters import TitleFilter
+from reviews.models import Review, Comment
+from titles.models import Category, Genre, Title
+from .permissions import IsAuthorOrModeratorOrAdmin, IsAdmin, IsAdminOrReadOnly
+from .serializers import (ReviewSerializer, CommentSerializer, TokenSerializer,
+                          CategorySerializer, GenreSerializer, TitleSerializer,
+                          SignUpSerializer, UserMeSerializer, UserSerializer)
+
 
 User = get_user_model()
 
 
 @api_view(['POST'])
 def signup(request):
-    """Регистрация пользователя и отправка кода подтверждения."""
+    """Register a new user and send a confirmation code to their email."""
     serializer = SignUpSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
 
-    username = serializer.validated_data['username']
-    email = serializer.validated_data['email']
+    username = getattr(serializer.validated_data, 'get')('username')
+    email = getattr(serializer.validated_data, 'get')('email')
 
     errors = {}
 
     if User.objects.filter(email=email).exclude(
         username=username
     ).exists():
-        errors['email'] = ['Пользователь с таким email уже существует.']
+        errors['email'] = ['User with this email already exists.']
 
     if User.objects.filter(username=username).exclude(
         email=email
     ).exists():
-        errors['username'] = ['Пользователь с таким username уже существует.']
+        errors['username'] = ['User with this username already exists.']
 
     if errors:
         return Response(errors, status=status.HTTP_400_BAD_REQUEST)
@@ -57,8 +54,8 @@ def signup(request):
     confirmation_code = default_token_generator.make_token(user)
 
     send_mail(
-        'Код подтверждения YaMDb',
-        f'Ваш код подтверждения: {confirmation_code}',
+        'Your confirmation code for YaMDb',
+        f'Your confirmation code for YaMDb: {confirmation_code}',
         'from@example.com',
         [email],
         fail_silently=True,
@@ -69,18 +66,18 @@ def signup(request):
 
 @api_view(['POST'])
 def token(request):
-    """Получение JWT-токена."""
+    """Generate a token for the user based on the confirmation code."""
     serializer = TokenSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
 
-    username = serializer.validated_data['username']
-    confirmation_code = serializer.validated_data['confirmation_code']
+    username = getattr(serializer.validated_data, 'get')('username')
+    confirmation_code = getattr(serializer.validated_data, 'get')('confirmation_code')
 
     user = get_object_or_404(User, username=username)
 
     if not default_token_generator.check_token(user, confirmation_code):
         return Response(
-            {'detail': 'Неверный код подтверждения'},
+            {'detail': 'Not correct confirmation code.'},
             status=status.HTTP_400_BAD_REQUEST
         )
 
@@ -93,8 +90,7 @@ def token(request):
 
 
 class UserViewSet(viewsets.ModelViewSet):
-    """ViewSet для работы с пользователями."""
-
+    """ViewSet for managing users. Allows GET, POST, PATCH, DELETE requests."""
     queryset = User.objects.all()
     serializer_class = UserSerializer
     permission_classes = (IsAdmin,)
@@ -109,7 +105,7 @@ class UserViewSet(viewsets.ModelViewSet):
         permission_classes=(permissions.IsAuthenticated,)
     )
     def me(self, request):
-        """Профиль текущего пользователя."""
+        """Profile of the current user."""
         if request.method == 'GET':
             serializer = UserMeSerializer(request.user)
             return Response(serializer.data)
@@ -128,9 +124,7 @@ class CategoryViewSet(mixins.CreateModelMixin,
                       mixins.ListModelMixin,
                       mixins.DestroyModelMixin,
                       viewsets.GenericViewSet):
-    """
-    ViewSet, который позволяет использовать GET, POST, DELETE запросы.
-    """
+    """ViewSet that allows using GET, POST, DELETE requests for categories."""
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
     permission_classes = (IsAdminOrReadOnly,)
@@ -143,9 +137,7 @@ class GenreViewSet(mixins.CreateModelMixin,
                    mixins.ListModelMixin,
                    mixins.DestroyModelMixin,
                    viewsets.GenericViewSet):
-    """
-    ViewSet, который позволяет использовать GET, POST, DELETE запросы.
-    """
+    """ViewSet that allows using GET, POST, DELETE requests for genres."""
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
     permission_classes = (IsAdminOrReadOnly,)
@@ -160,10 +152,10 @@ class TitleViewSet(mixins.CreateModelMixin,
                    mixins.UpdateModelMixin,
                    mixins.DestroyModelMixin,
                    viewsets.GenericViewSet):
-    """
-    ViewSet, который позволяет исспользовать весь CRUD
-    """
-    queryset = Title.objects.all()
+    """ViewSet for managing titles. Allows GET, POST, PATCH, DELETE requests."""
+    queryset = Title.objects.annotate(
+        rating=Avg('reviews__score')
+    ).order_by('id')
     serializer_class = TitleSerializer
     permission_classes = (IsAdminOrReadOnly,)
     filter_backends = (DjangoFilterBackend, filters.SearchFilter,)
@@ -174,36 +166,45 @@ class TitleViewSet(mixins.CreateModelMixin,
 
 
 class ReviewViewSet(viewsets.ModelViewSet):
-    """ViewSet для работы с отзывами."""
+    """ViewSet for managing reviews."""
     serializer_class = ReviewSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly,
-                         IsAuthorOrModeratorOrAdmin]
+                          IsAuthorOrModeratorOrAdmin]
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
-    def get_queryset(self):
+    def _get_title(self):
+        """Helper method to retrieve the title based on title_id."""
         title_id = self.kwargs.get('title_id')
-        title = get_object_or_404(Title, id=title_id)
-        return Review.objects.filter(title=title)
+        return get_object_or_404(Title, id=title_id)
+
+    def get_queryset(self):
+        """Retrieve reviews for the specific title."""
+        return Review.objects.filter(title=self._get_title())
 
     def perform_create(self, serializer):
-        title_id = self.kwargs.get('title_id')
-        title = get_object_or_404(Title, id=title_id)
-        serializer.save(author=self.request.user, title=title)
+        """Create a new review for the specific title."""
+        serializer.save(author=self.request.user, title=self._get_title())
 
 
 class CommentViewSet(viewsets.ModelViewSet):
-    """ViewSet для работы с комментариями."""
+    """ViewSet for managing comments on reviews."""
     serializer_class = CommentSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly,
-                         IsAuthorOrModeratorOrAdmin]
+                          IsAuthorOrModeratorOrAdmin]
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
-    def get_queryset(self):
+    def _get_review(self):
+        """Helper method to retrieve the review based on title_id and review_id."""
+        title_id = self.kwargs.get('title_id')
         review_id = self.kwargs.get('review_id')
-        review = get_object_or_404(Review, id=review_id)
-        return Comment.objects.filter(review=review)
+        return get_object_or_404(Review,
+                                 id=review_id,
+                                 title__id=title_id)
+
+    def get_queryset(self):
+        """Retrieve comments for the specific review."""
+        return Comment.objects.filter(review=self._get_review())
 
     def perform_create(self, serializer):
-        review_id = self.kwargs.get('review_id')
-        review = get_object_or_404(Review, id=review_id)
-        serializer.save(author=self.request.user, review=review)
+        """Create a new comment for the specific review."""
+        serializer.save(author=self.request.user, review=self._get_review())
