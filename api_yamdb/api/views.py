@@ -23,16 +23,6 @@ from .serializers import (ReviewSerializer, CommentSerializer, TokenSerializer,
 User = get_user_model()
 
 
-class BaseViewSet(mixins.CreateModelMixin,
-                  mixins.ListModelMixin,
-                  mixins.DestroyModelMixin,
-                  viewsets.GenericViewSet):
-    permission_classes = (IsAdminOrReadOnly,)
-    filter_backends = (filters.SearchFilter,)
-    search_fields = ('name', )
-    lookup_field = 'slug'
-
-
 @api_view(['POST'])
 def signup(request):
     """Register a new user and send a confirmation code to their email."""
@@ -131,16 +121,23 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
+class BaseViewSet(mixins.CreateModelMixin,
+                  mixins.ListModelMixin,
+                  mixins.DestroyModelMixin,
+                  viewsets.GenericViewSet):
+    permission_classes = (IsAdminOrReadOnly,)
+    filter_backends = (filters.SearchFilter,)
+    search_fields = ('name', )
+    lookup_field = 'slug'
+
+
 class CategoryViewSet(BaseViewSet):
     """ViewSet that allows using GET, POST, DELETE requests for categories."""
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
 
 
-class GenreViewSet(mixins.CreateModelMixin,
-                   mixins.ListModelMixin,
-                   mixins.DestroyModelMixin,
-                   viewsets.GenericViewSet):
+class GenreViewSet(BaseViewSet):
     """ViewSet that allows using GET, POST, DELETE requests for genres."""
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
@@ -195,8 +192,8 @@ class CommentViewSet(BaseReviewCommentViewSet):
     def _get_review(self):
         """Helper method to retrieve the review based on title_id and review_id."""
         return get_object_or_404(Review,
-                                 id=self.kwargs.get('title_id'),
-                                 title__id=self.kwargs.get('review_id'))
+                                 id=self.kwargs.get('review_id'),
+                                 title__id=self.kwargs.get('title_id'))
 
     def get_queryset(self):
         """Retrieve comments for the specific review."""
