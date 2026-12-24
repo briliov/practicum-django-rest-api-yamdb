@@ -6,6 +6,7 @@
   <a href="https://github.com/briliov?tab=repositories&topic=djangorest"><img src="https://raw.githubusercontent.com/briliov/gh-readme-hub/master/assets/badges/djangorest.svg" alt="DRF" vspace="4" hspace="3"></a>
   <a href="https://github.com/briliov?tab=repositories&topic=pydantic"><img src="https://raw.githubusercontent.com/briliov/gh-readme-hub/master/assets/badges/pydantic.svg" alt="PYDANTIC" vspace="4" hspace="3"></a>
   <a href="https://github.com/briliov?tab=repositories&topic=pytest"><img src="https://raw.githubusercontent.com/briliov/gh-readme-hub/master/assets/badges/pytest.svg" alt="PYTEST" vspace="4" hspace="3"></a>
+  <a href="https://github.com/briliov?tab=repositories&topic=flake8"><img src="https://raw.githubusercontent.com/briliov/gh-readme-hub/master/assets/badges/flake8.svg" alt="FLAKE8" vspace="4" hspace="3"></a>
   <a href="https://github.com/briliov?tab=repositories&topic=openapi"><img src="https://raw.githubusercontent.com/briliov/gh-readme-hub/master/assets/badges/openapi.svg" alt="OPENAPI" vspace="4" hspace="3"></a>
   <a href="https://github.com/briliov?tab=repositories&topic=swagger"><img src="https://raw.githubusercontent.com/briliov/gh-readme-hub/master/assets/badges/swagger.svg" alt="SWAGGER" vspace="4" hspace="3"></a>
   <a href="https://github.com/briliov?tab=repositories&topic=jwt"><img src="https://raw.githubusercontent.com/briliov/gh-readme-hub/master/assets/badges/jwt.svg" alt="JWT" vspace="4" hspace="3"></a>
