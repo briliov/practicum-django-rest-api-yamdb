@@ -13,6 +13,7 @@
   <a href="https://github.com/briliov?tab=repositories&topic=git"><img src="https://raw.githubusercontent.com/briliov/gh-readme-hub/master/assets/badges/git.svg" alt="GIT" vspace="4" hspace="3"></a>
 </p>
 <!-- TECH_STACK:END -->
+
 ## Description
 
 **api_yamdb** is a REST API service for collecting user reviews on various titles (films, books, music). The project follows the **«documentation-first»** principle: the **ReDoc** specification (available at `/redoc/`) serves as the technical requirement that the code strictly implements.
